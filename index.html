@@ -1104,7 +1104,7 @@
          - category: "Calculus & DE" | "Vectors & 3D" | "Algebra & Trig" | "Physics" | "Utilities"
          - summary:  Short 1-line description
          - motif:    "parametric" | "quadratic" | "studio" | "vector" | "calculator"
-                     | "trig" | "reciprocal-trig" | "selector" | "de" | "surface" | "integral" | "integral-lab" | "linear" | "projectile" | "collision" | "spring" | "orbit" | "circular-motion" | "incline" | "complex" | "placeholder"
+                     | "trig" | "reciprocal-trig" | "selector" | "de" | "surface" | "integral" | "integral-lab" | "linear" | "projectile" | "collision" | "spring" | "orbit" | "circular-motion" | "incline" | "complex" | "motor-generator" | "placeholder"
          - color:    "blue" | "orange" | "purple" | "green" | "indigo"
                      | "yellow" | "teal" | "red" | "cyan" | "pink"
        ========================================================================= */
@@ -1265,9 +1265,17 @@
     "name": "Complex Numbers Visualiser",
     "file": "Complex Numbers Visualiser.html",
     "category": "Algebra & Trig",
-    "summary": "Argand diagram, polar/Euler forms, De Moivre powers, roots of unity, and polynomial roots.",
+    "summary": "Argand diagram, polar/Euler forms, De Moivre powers, roots of unity, and cubic roots.",
     "motif": "complex",
     "color": "pink"
+  },
+  {
+    "name": "Motor Generator Lab",
+    "file": "Motor Generator Lab.html",
+    "category": "Physics",
+    "summary": "3D DC motor, AC slip-ring and DC split-ring generator, Lorentz forces, and oscilloscope waveforms.",
+    "motif": "motor-generator",
+    "color": "blue"
   },
   {
     "name": "Placeholder 1",
@@ -1275,7 +1283,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "blue"
+    "color": "yellow"
   },
   {
     "name": "Placeholder 2",
@@ -1283,7 +1291,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "yellow"
+    "color": "green"
   },
   {
     "name": "Placeholder 3",
@@ -1291,19 +1299,11 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "green"
+    "color": "purple"
   },
   {
     "name": "Placeholder 4",
     "file": "Placeholder 4.html",
-    "category": "Placeholders",
-    "summary": "Reserved tile for a future interactive math or physics simulator.",
-    "motif": "placeholder",
-    "color": "purple"
-  },
-  {
-    "name": "Placeholder 5",
-    "file": "Placeholder 5.html",
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
@@ -1595,6 +1595,7 @@
         "circular-motion": '<svg viewBox="0 0 240 104"><line x1="48" y1="52" x2="192" y2="52" stroke="' + g + '"/><line x1="120" y1="12" x2="120" y2="92" stroke="' + g + '"/><circle cx="120" cy="52" r="34" fill="none" stroke="' + s + '" stroke-width="1.6" stroke-dasharray="5 4"/><path d="M 112 85 A 34 34 0 0 0 147 73" fill="none" stroke="' + p + '" stroke-width="2.25" stroke-linecap="round"/><line x1="120" y1="52" x2="147" y2="73" stroke="' + s + '" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="120" cy="52" r="3" fill="' + p + '"/><line x1="147" y1="73" x2="131" y2="60.5" stroke="' + p + '" stroke-width="2.1" stroke-linecap="round"/><polygon points="127,57 130,64 135,59" fill="' + p + '"/><line x1="147" y1="73" x2="165" y2="49.5" stroke="' + p + '" stroke-width="2.1" stroke-linecap="round"/><polygon points="168,46 161,49 166,54" fill="' + p + '"/><circle cx="147" cy="73" r="6" fill="' + c + '" stroke="' + p + '" stroke-width="2.2"/></svg>',
         incline: '<svg viewBox="0 0 240 104"><line x1="28" y1="86" x2="206" y2="86" stroke="' + g + '" stroke-width="1.25" stroke-linecap="round"/><polygon points="46,86 164,86 164,24" fill="' + f + '" stroke="' + s + '" stroke-width="1.4" stroke-linejoin="round"/><line x1="46" y1="86" x2="164" y2="24" stroke="' + p + '" stroke-width="2.25" stroke-linecap="round"/><path d="M 70 86 A 24 24 0 0 0 67.2 74.8" fill="none" stroke="' + p + '" stroke-width="1.5" stroke-linecap="round"/><line x1="108.6" y1="41.8" x2="166.2" y2="14.7" stroke="' + s + '" stroke-width="1.6" stroke-linecap="round"/><line x1="175" y1="20" x2="175" y2="48" stroke="' + s + '" stroke-width="1.6" stroke-linecap="round"/><line x1="164" y1="24" x2="169" y2="20" stroke="' + p + '" stroke-width="1.8" stroke-linecap="round"/><circle cx="169" cy="20" r="6" fill="' + c + '" stroke="' + p + '" stroke-width="1.75"/><circle cx="169" cy="20" r="1.8" fill="' + p + '"/><rect x="167.5" y="48" width="15" height="17" rx="2" fill="' + c + '" stroke="' + p + '" stroke-width="1.85"/><rect x="83" y="38" width="32" height="20" rx="2.5" transform="rotate(-27.7 99 58)" fill="' + c + '" stroke="' + p + '" stroke-width="2.1"/><line x1="94.4" y1="49.2" x2="107.1" y2="73.3" stroke="' + s + '" stroke-width="1.3" stroke-dasharray="3 2.5"/><line x1="107.1" y1="73.3" x2="94.4" y2="80" stroke="' + s + '" stroke-width="1.3" stroke-dasharray="3 2.5"/><line x1="94.4" y1="49.2" x2="94.4" y2="80" stroke="' + p + '" stroke-width="2" stroke-linecap="round"/><polygon points="94.4,84.5 91.2,78 97.6,78" fill="' + p + '"/><line x1="94.4" y1="49.2" x2="81.4" y2="24.4" stroke="' + p + '" stroke-width="2" stroke-linecap="round"/><polygon points="79.3,20.4 79.4,27.6 85,24.6" fill="' + p + '"/><circle cx="94.4" cy="49.2" r="2.6" fill="' + p + '"/></svg>',
         complex: '<svg viewBox="0 0 240 104"><line x1="40" y1="52" x2="200" y2="52" stroke="' + g + '" stroke-width="1.25" stroke-linecap="round"/><line x1="120" y1="12" x2="120" y2="92" stroke="' + g + '" stroke-width="1.25" stroke-linecap="round"/><circle cx="120" cy="52" r="35" fill="none" stroke="' + s + '" stroke-width="1.5" stroke-dasharray="4 3"/><polygon points="120,52 148,52 148,31" fill="' + f + '"/><line x1="148" y1="31" x2="148" y2="52" stroke="' + s + '" stroke-width="1.3" stroke-dasharray="3 2.5"/><line x1="120" y1="31" x2="148" y2="31" stroke="' + s + '" stroke-width="1.3" stroke-dasharray="3 2.5"/><line x1="148" y1="52" x2="148" y2="73" stroke="' + s + '" stroke-width="1.3" stroke-dasharray="3 2.5"/><line x1="120" y1="52" x2="148" y2="73" stroke="' + s + '" stroke-width="1.6" stroke-dasharray="4 3" stroke-linecap="round"/><circle cx="148" cy="73" r="4" fill="' + c + '" stroke="' + s + '" stroke-width="1.65"/><path d="M 136 52 A 16 16 0 0 0 132.8 42.4" fill="none" stroke="' + p + '" stroke-width="1.55" stroke-linecap="round"/><line x1="120" y1="52" x2="148" y2="31" stroke="' + p + '" stroke-width="2.25" stroke-linecap="round"/><circle cx="148" cy="31" r="5" fill="' + c + '" stroke="' + p + '" stroke-width="2.1"/><circle cx="120" cy="52" r="2.6" fill="' + p + '"/></svg>',
+        "motor-generator": '<svg viewBox="0 0 240 104"><line x1="52" y1="38" x2="188" y2="38" stroke="' + g + '" stroke-width="1.2" stroke-dasharray="4 3" stroke-linecap="round"/><line x1="52" y1="52" x2="188" y2="52" stroke="' + g + '" stroke-width="1.2" stroke-dasharray="4 3" stroke-linecap="round"/><line x1="52" y1="66" x2="188" y2="66" stroke="' + g + '" stroke-width="1.2" stroke-dasharray="4 3" stroke-linecap="round"/><rect x="26" y="28" width="22" height="48" rx="3" fill="' + f + '" stroke="' + s + '" stroke-width="1.75"/><rect x="192" y="28" width="22" height="48" rx="3" fill="' + f + '" stroke="' + s + '" stroke-width="1.75"/><line x1="58" y1="52" x2="76" y2="52" stroke="' + s + '" stroke-width="1.8" stroke-linecap="round"/><line x1="130" y1="52" x2="176" y2="52" stroke="' + s + '" stroke-width="1.8" stroke-linecap="round"/><polygon points="82,31 136,31 124,73 70,73" fill="' + f + '" stroke="' + p + '" stroke-width="2.2" stroke-linejoin="round"/><circle cx="76" cy="52" r="2.2" fill="' + p + '"/><circle cx="130" cy="52" r="2.2" fill="' + p + '"/><path d="M 148 50 A 8 8 0 0 1 164 50" fill="none" stroke="' + p + '" stroke-width="2.1" stroke-linecap="round"/><path d="M 148 54 A 8 8 0 0 0 164 54" fill="none" stroke="' + p + '" stroke-width="2.1" stroke-linecap="round"/><rect x="152" y="37" width="8" height="5" rx="1" fill="' + c + '" stroke="' + p + '" stroke-width="1.4"/><rect x="152" y="62" width="8" height="5" rx="1" fill="' + c + '" stroke="' + p + '" stroke-width="1.4"/><path d="M 173 41 A 11 11 0 0 1 173 63" fill="none" stroke="' + s + '" stroke-width="1.6" stroke-linecap="round"/><polygon points="170,60 172,66 177,62" fill="' + s + '"/><line x1="109" y1="31" x2="109" y2="15" stroke="' + p + '" stroke-width="2" stroke-linecap="round"/><polygon points="109,10 105.5,17 112.5,17" fill="' + p + '"/><line x1="97" y1="73" x2="97" y2="89" stroke="' + p + '" stroke-width="2" stroke-linecap="round"/><polygon points="97,94 93.5,87 100.5,87" fill="' + p + '"/></svg>',
         placeholder: '<svg viewBox="0 0 240 104"><line x1="28" y1="52" x2="212" y2="52" stroke="' + g + '"/><line x1="120" y1="14" x2="120" y2="90" stroke="' + g + '"/><rect x="84" y="24" width="72" height="56" rx="8" fill="' + f + '" stroke="' + s + '" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="120" y1="40" x2="120" y2="64" stroke="' + p + '" stroke-width="2.25" stroke-linecap="round"/><line x1="108" y1="52" x2="132" y2="52" stroke="' + p + '" stroke-width="2.25" stroke-linecap="round"/></svg>'
       };
       return map[motif] || map.placeholder;
