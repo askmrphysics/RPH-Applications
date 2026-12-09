@@ -82,6 +82,8 @@
       <select class="select-input" id="themeSelect" aria-label="Color Scheme"></select>
     </div>
     <div class="toolbar-group">
+      <button type="button" class="tool-btn" id="btnH0Curve">H₀ Curve</button>
+      <button type="button" class="tool-btn" id="btnH1Curve">H₁ Curve</button>
       <button type="button" class="tool-btn" id="btnUnderlying">Underlying (n=1)</button>
       <button type="button" class="tool-btn" id="btnInflection">Inflection Points</button>
       <button type="button" class="tool-btn" id="btnZValues">Z-Values</button>
@@ -133,7 +135,7 @@
   const SCENARIOS = [{"id":"custom-default","name":"Default Exploration (μ₀ = 100, σ = 12, n = 36)","summary":"Standard balanced exploration with n = 36 and σ = 12 (sample SD = 2).","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":100,"sigma0":12,"n0":36,"mu1":104,"sigma1":12,"n1":36,"xBar":103.6,"alpha":0.05}},{"id":"bottling-plant","name":"Soft Drink Bottling Overfill (One-Sided \u003e)","summary":"Target mean 500 mL, σ = 6 mL, sample n = 36 yields x̄ = 501.8 mL. Test if mean \u003e 500 mL at α = 0.05.","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":500,"sigma0":6,"n0":36,"mu1":502.5,"sigma1":6,"n1":36,"xBar":501.8,"alpha":0.05}},{"id":"espresso-yield","name":"Espresso Machine Under-Extraction (One-Sided \u003c)","summary":"Nominal shot 30 mL, σ = 1.8 mL, sample n = 25 yields x̄ = 29.35 mL. Test if mean \u003c 30 mL at α = 0.05.","testType":"less","sigmaLocked":true,"nLocked":true,"params":{"mu0":30,"sigma0":1.8,"n0":25,"mu1":29.1,"sigma1":1.8,"n1":25,"xBar":29.35,"alpha":0.05}},{"id":"resistor-calibration","name":"Precision Resistor Calibration (Two-Sided ≠)","summary":"Nominal 100 Ω, σ = 2.4 Ω, sample n = 36 yields x̄ = 100.85 Ω. Test if μ ≠ 100 Ω at α = 0.01.","testType":"two-sided","sigmaLocked":true,"nLocked":true,"params":{"mu0":100,"sigma0":2.4,"n0":36,"mu1":101.2,"sigma1":2.4,"n1":36,"xBar":100.85,"alpha":0.01}},{"id":"battery-life","name":"Lithium Cell Longevity Upgrade (One-Sided \u003e)","summary":"Previous mean 12.0 h, σ = 1.4 h, sample n = 49 yields x̄ = 12.42 h. Test if μ \u003e 12.0 h at α = 0.05.","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":12,"sigma0":1.4,"n0":49,"mu1":12.55,"sigma1":1.4,"n1":49,"xBar":12.42,"alpha":0.05}},{"id":"cereal-packaging","name":"Cereal Box Net Weight Audit (One-Sided \u003c)","summary":"Label weight 750 g, σ = 12 g, sample n = 64 yields x̄ = 747.8 g. Test if μ \u003c 750 g at α = 0.025.","testType":"less","sigmaLocked":true,"nLocked":true,"params":{"mu0":750,"sigma0":12,"n0":64,"mu1":746,"sigma1":12,"n1":64,"xBar":747.8,"alpha":0.025}},{"id":"high-power-large-n","name":"Large Sample Power Comparison (n = 100, Two-Sided)","summary":"Demonstrates narrow sampling SD (σ̄ = 1) vs wide underlying population (σ = 10), yielding low β.","testType":"two-sided","sigmaLocked":true,"nLocked":true,"params":{"mu0":65,"sigma0":10,"n0":100,"mu1":68.2,"sigma1":10,"n1":100,"xBar":67.1,"alpha":0.05}},{"id":"low-power-small-n","name":"Small Sample High Type II Error (n = 9, One-Sided \u003e)","summary":"Small sample size (n = 9) causes wide curve overlap and a large Type II error probability β.","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":20,"sigma0":4.5,"n0":9,"mu1":22.2,"sigma1":4.5,"n1":9,"xBar":22.6,"alpha":0.05}}];
   const DEFINITIONS = [{"term":"Population Mean","symbol":"μ","definition":"The true mean of the entire underlying population. In hypothesis testing, μ₀ represents the assumed population mean under the null hypothesis, while μ₁ represents a specific true mean under the alternate hypothesis.","formula":"X ~ N(μ, σ²)"},{"term":"Sample Mean","symbol":"x̄","definition":"The arithmetic mean calculated from an observed random sample of size n. For a normal population N(μ, σ²), the distribution of the sample mean X̄ is normal with mean μ and standard deviation σ̄ = σ / √n.","formula":"X̄ ~ N(μ, σ² / n),   σ̄ = σ / √n"},{"term":"Null Hypothesis","symbol":"H₀","definition":"The default claim or status-quo statement about the population mean (written H₀: μ = μ₀) that is assumed true unless sample evidence is strong enough to reject it.","formula":"H₀: μ = μ₀"},{"term":"Alternate Hypothesis","symbol":"H₁","definition":"The competing claim being tested against H₀. It can be one-sided greater (μ \u003e μ₀), one-sided less (μ \u003c μ₀), or two-sided (μ ≠ μ₀).","formula":"H₁: μ \u003e μ₀   |   H₁: μ \u003c μ₀   |   H₁: μ ≠ μ₀"},{"term":"Significance Level","symbol":"α","definition":"The maximum acceptable probability of rejecting H₀ when H₀ is actually true (the probability of a Type I error). Common VCE values are α = 0.05 (5%) and α = 0.01 (1%).","formula":"α = P(Reject H₀ | H₀ is true)"},{"term":"p-Value","symbol":"p","definition":"Assuming H₀ is true, the probability of obtaining a sample mean at least as extreme as the observed sample mean x̄ (in the direction specified by H₁; doubled for a two-sided test).","formula":"p = P(X̄ as or more extreme than x̄ | μ = μ₀)"},{"term":"Critical Value","symbol":"C","definition":"The boundary value(s) of the sample mean x̄ that separate the rejection region from the non-rejection region at significance level α. Two-sided tests have two critical values C₁ and C₂.","formula":"C = μ₀ ± z · (σ₀ / √n₀)"},{"term":"Type I Error","symbol":"α","definition":"Rejecting the null hypothesis H₀ when H₀ is in fact true (a false positive). The probability of committing a Type I error equals the significance level α.","formula":"P(Type I Error) = α"},{"term":"Type II Error","symbol":"β","definition":"Failing to reject the null hypothesis H₀ when the alternate hypothesis H₁ (with true mean μ₁) is actually true (a false negative). Statistical power equals 1 − β.","formula":"β = P(Do not reject H₀ | μ = μ₁)"}];
   const STEPS = [{"step":"1. State the Hypotheses","detail":"Define the population parameter μ, state H₀: μ = μ₀, and state H₁ (μ \u003e μ₀, μ \u003c μ₀, or μ ≠ μ₀) along with the significance level α."},{"step":"2. Identify the Sampling Distribution under H₀","detail":"Compute the standard deviation of the sample mean σ̄₀ = σ₀ / √n₀ so that X̄ ~ N(μ₀, σ̄₀²)."},{"step":"3. Calculate the p-Value (or Critical Value C)","detail":"Find Z₀ = (x̄ − μ₀) / σ̄₀ and compute the tail probability p under H₀, or compare x̄ directly against the critical value(s) C."},{"step":"4. Make the Decision","detail":"If p \u003c α (equivalently, if x̄ falls inside the critical rejection region), reject H₀. Otherwise, if p ≥ α, do not reject H₀."},{"step":"5. State Conclusion in Context","detail":"Conclude clearly in the context of the problem whether there is sufficient statistical evidence at the α level of significance to support H₁."}];
-  const INITIAL = {"testType":"greater","params":{"mu0":100,"sigma0":12,"n0":36,"mu1":104,"sigma1":12,"n1":36,"xBar":103.6,"alpha":0.05},"sigmaLocked":true,"nLocked":true,"themeId":"academic-azure","scenarioId":"custom-default","showAlpha":true,"showBeta":true,"showPValue":true,"showUnderlying":false,"showInflection":false,"showZValues":false,"showGrid":true,"gridIntensity":0.45,"shadingOpacity":0.3,"annotationScale":1.5,"defScale":1.5};
+  const INITIAL = {"testType":"greater","params":{"mu0":100,"sigma0":12,"n0":36,"mu1":104,"sigma1":12,"n1":36,"xBar":103.6,"alpha":0.05},"sigmaLocked":true,"nLocked":true,"themeId":"academic-azure","scenarioId":"custom-default","showAlpha":true,"showBeta":true,"showPValue":true,"showH0":true,"showH1":true,"showUnderlying":false,"showInflection":false,"showZValues":false,"showGrid":true,"gridIntensity":0.45,"shadingOpacity":0.3,"annotationScale":1.5,"defScale":1.5};
 
   const state = {
     testType: INITIAL.testType,
@@ -145,6 +147,8 @@
     showAlpha: INITIAL.showAlpha,
     showBeta: INITIAL.showBeta,
     showPValue: INITIAL.showPValue,
+    showH0: INITIAL.showH0 ?? true,
+    showH1: INITIAL.showH1 ?? true,
     showUnderlying: INITIAL.showUnderlying,
     showInflection: INITIAL.showInflection,
     showZValues: INITIAL.showZValues,
@@ -242,15 +246,19 @@
       rejectH0: pValue <= alpha
     };
   }
-  function computeAutoBounds(p, stats, showUnderlying) {
+  function computeAutoBounds(p, stats, showUnderlying, showH0 = true, showH1 = true) {
     const sp0 = showUnderlying ? Math.max(stats.se0 * 4, p.sigma0 * 2.6) : stats.se0 * 4.2;
     const sp1 = showUnderlying ? Math.max(stats.se1 * 4, p.sigma1 * 2.6) : stats.se1 * 4.2;
-    const mins = [p.mu0 - sp0, p.mu1 - sp1, p.xBar - stats.se0 * 0.8];
-    const maxs = [p.mu0 + sp0, p.mu1 + sp1, p.xBar + stats.se0 * 0.8];
+    const mins = [p.xBar - stats.se0 * 0.8];
+    const maxs = [p.xBar + stats.se0 * 0.8];
+    if (showH0 || (!showH0 && !showH1)) { mins.push(p.mu0 - sp0); maxs.push(p.mu0 + sp0); }
+    if (showH1 || (!showH0 && !showH1)) { mins.push(p.mu1 - sp1); maxs.push(p.mu1 + sp1); }
     if (stats.criticalLow !== null) mins.push(stats.criticalLow - stats.se0 * 0.8);
     if (stats.criticalHigh !== null) maxs.push(stats.criticalHigh + stats.se0 * 0.8);
     const rMin = Math.min(...mins), rMax = Math.max(...maxs), pad = (rMax - rMin) * 0.06;
-    const peak = Math.max(normalPdf(p.mu0, p.mu0, stats.se0), normalPdf(p.mu1, p.mu1, stats.se1), 1e-6);
+    const pk0 = (showH0 || (!showH0 && !showH1)) ? normalPdf(p.mu0, p.mu0, stats.se0) : 0;
+    const pk1 = (showH1 || (!showH0 && !showH1)) ? normalPdf(p.mu1, p.mu1, stats.se1) : 0;
+    const peak = Math.max(pk0, pk1, 1e-6);
     return { xMin: rMin - pad, xMax: rMax + pad, yMin: 0, yMax: peak * 1.22 };
   }
   function deriveSliderBounds(p) {
@@ -395,18 +403,18 @@
     };
 
     if (state.showUnderlying) {
-      drawCurve(p.mu0, p.sigma0, theme.h0Color, 1.8, [6, 5], 0.65);
-      drawCurve(p.mu1, p.sigma1, theme.h1Color, 1.8, [3, 4], 0.65);
+      if (state.showH0) drawCurve(p.mu0, p.sigma0, theme.h0Color, 1.8, [6, 5], 0.65);
+      if (state.showH1) drawCurve(p.mu1, p.sigma1, theme.h1Color, 1.8, [3, 4], 0.65);
     }
-    drawCurve(p.mu0, stats.se0, theme.h0Color, 2.7, [], 1);
-    drawCurve(p.mu1, stats.se1, theme.h1Color, 2.7, theme.isExamMode ? [10, 4] : [], 1);
+    if (state.showH0) drawCurve(p.mu0, stats.se0, theme.h0Color, 2.7, [], 1);
+    if (state.showH1) drawCurve(p.mu1, stats.se1, theme.h1Color, 2.7, theme.isExamMode ? [10, 4] : [], 1);
 
     const drawCenter = (mean, sd, color) => {
       ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.85; ctx.setLineDash([4, 3]);
       ctx.beginPath(); ctx.moveTo(xToPx(mean), yToPx(0)); ctx.lineTo(xToPx(mean), yToPx(normalPdf(mean, mean, sd))); ctx.stroke(); ctx.restore();
     };
-    drawCenter(p.mu0, stats.se0, theme.h0Color);
-    drawCenter(p.mu1, stats.se1, theme.h1Color);
+    if (state.showH0) drawCenter(p.mu0, stats.se0, theme.h0Color);
+    if (state.showH1) drawCenter(p.mu1, stats.se1, theme.h1Color);
 
     const baseFont = 11.5 * state.annotationScale;
     if (state.showInflection) {
@@ -424,8 +432,8 @@
         ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(txt, midX, ly);
         ctx.restore();
       };
-      drawInf(p.mu0, stats.se0, theme.h0Color, 'σ̄₀', p.mu1 >= p.mu0 ? 'left' : 'right');
-      drawInf(p.mu1, stats.se1, theme.h1Color, 'σ̄₁', p.mu1 >= p.mu0 ? 'right' : 'left');
+      if (state.showH0) drawInf(p.mu0, stats.se0, theme.h0Color, 'σ̄₀', p.mu1 >= p.mu0 ? 'left' : 'right');
+      if (state.showH1) drawInf(p.mu1, stats.se1, theme.h1Color, 'σ̄₁', p.mu1 >= p.mu0 ? 'right' : 'left');
     }
 
     const drawThresh = (val, color, dash, lw) => {
@@ -472,10 +480,10 @@
     ctx.fillText('Probability Density f(x)', 0, 0); ctx.restore();
 
     const markers = [
-      { x: p.mu0, label: 'μ₀=' + formatNum(p.mu0, 3), color: theme.h0Color },
-      { x: p.mu1, label: 'μ₁=' + formatNum(p.mu1, 3), color: theme.h1Color },
       { x: p.xBar, label: 'x̄=' + formatNum(p.xBar, 3), color: theme.xBarColor }
     ];
+    if (state.showH0) markers.push({ x: p.mu0, label: 'μ₀=' + formatNum(p.mu0, 3), color: theme.h0Color });
+    if (state.showH1) markers.push({ x: p.mu1, label: 'μ₁=' + formatNum(p.mu1, 3), color: theme.h1Color });
     if (stats.criticalLow !== null) markers.push({ x: stats.criticalLow, label: (state.testType === 'two-sided' ? 'C₁=' : 'C=') + formatNum(stats.criticalLow, 3), color: theme.criticalColor });
     if (stats.criticalHigh !== null) markers.push({ x: stats.criticalHigh, label: (state.testType === 'two-sided' ? 'C₂=' : 'C=') + formatNum(stats.criticalHigh, 3), color: theme.criticalColor });
 
@@ -498,9 +506,9 @@
     ctx.font = '700 ' + Math.round(12 * state.annotationScale) + 'px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
     const pk0 = yToPx(normalPdf(p.mu0, p.mu0, stats.se0));
-    if (p.mu0 >= bounds.xMin && p.mu0 <= bounds.xMax && pk0 > m.padTop + 14) { ctx.fillStyle = theme.h0Color; ctx.fillText('H₀', xToPx(p.mu0), pk0 - 6); }
+    if (state.showH0 && p.mu0 >= bounds.xMin && p.mu0 <= bounds.xMax && pk0 > m.padTop + 14) { ctx.fillStyle = theme.h0Color; ctx.fillText('H₀', xToPx(p.mu0), pk0 - 6); }
     const pk1 = yToPx(normalPdf(p.mu1, p.mu1, stats.se1));
-    if (p.mu1 >= bounds.xMin && p.mu1 <= bounds.xMax && pk1 > m.padTop + 14) { ctx.fillStyle = theme.h1Color; ctx.fillText('H₁', xToPx(p.mu1), pk1 - 6); }
+    if (state.showH1 && p.mu1 >= bounds.xMin && p.mu1 <= bounds.xMax && pk1 > m.padTop + 14) { ctx.fillStyle = theme.h1Color; ctx.fillText('H₁', xToPx(p.mu1), pk1 - 6); }
 
     if (state.showZValues) {
       const zFont = Math.round(12 * state.annotationScale), pb = Math.round(10 * state.annotationScale);
@@ -553,6 +561,16 @@
       el.style.color = active ? t.accentText : t.textPrimary;
       el.style.borderColor = active ? t.accentBg : t.borderColor;
     };
+    const styleCurveBtn = (id, active, color, label) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = '<span class="swatch" style="margin-right:6px;width:10px;height:10px;border-color:' + color + ';background:' + (active ? color : 'transparent') + '"></span>' + label;
+      el.style.backgroundColor = active ? t.panelSubtleBg : 'transparent';
+      el.style.color = active ? t.textPrimary : t.textMuted;
+      el.style.borderColor = active ? color : t.borderColor;
+    };
+    styleCurveBtn('btnH0Curve', state.showH0, t.h0Color, 'H₀ Curve');
+    styleCurveBtn('btnH1Curve', state.showH1, t.h1Color, 'H₁ Curve');
     setTool('btnUnderlying', state.showUnderlying);
     setTool('btnInflection', state.showInflection);
     setTool('btnZValues', state.showZValues);
@@ -780,7 +798,7 @@
   }
 
   function autoScale() {
-    state.bounds = computeAutoBounds(state.params, computeStats(state.params, state.testType), state.showUnderlying);
+    state.bounds = computeAutoBounds(state.params, computeStats(state.params, state.testType), state.showUnderlying, state.showH0, state.showH1);
     renderGraph();
   }
 
@@ -811,6 +829,8 @@
     applyThemeStyles(); populateDropdownsAndModal(); buildSidebar(); renderMetrics(); renderGraph();
   };
 
+  document.getElementById('btnH0Curve').onclick = () => { state.showH0 = !state.showH0; applyThemeStyles(); renderGraph(); };
+  document.getElementById('btnH1Curve').onclick = () => { state.showH1 = !state.showH1; applyThemeStyles(); renderGraph(); };
   document.getElementById('btnUnderlying').onclick = () => { state.showUnderlying = !state.showUnderlying; applyThemeStyles(); autoScale(); };
   document.getElementById('btnInflection').onclick = () => { state.showInflection = !state.showInflection; applyThemeStyles(); renderGraph(); };
   document.getElementById('btnZValues').onclick = () => { state.showZValues = !state.showZValues; applyThemeStyles(); renderMetrics(); renderGraph(); };
