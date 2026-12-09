@@ -84,6 +84,9 @@
     <div class="toolbar-group">
       <button type="button" class="tool-btn" id="btnH0Curve">H₀ Curve</button>
       <button type="button" class="tool-btn" id="btnH1Curve">H₁ Curve</button>
+      <button type="button" class="tool-btn" id="btnAlphaLabel">α Label</button>
+      <button type="button" class="tool-btn" id="btnBetaLabel">β Label</button>
+      <button type="button" class="tool-btn" id="btnPValueLabel">p Label</button>
       <button type="button" class="tool-btn" id="btnUnderlying">Underlying (n=1)</button>
       <button type="button" class="tool-btn" id="btnInflection">Inflection Points</button>
       <button type="button" class="tool-btn" id="btnZValues">Z-Values</button>
@@ -135,7 +138,7 @@
   const SCENARIOS = [{"id":"custom-default","name":"Default Exploration (μ₀ = 100, σ = 12, n = 36)","summary":"Standard balanced exploration with n = 36 and σ = 12 (sample SD = 2).","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":100,"sigma0":12,"n0":36,"mu1":104,"sigma1":12,"n1":36,"xBar":103.6,"alpha":0.05}},{"id":"bottling-plant","name":"Soft Drink Bottling Overfill (One-Sided \u003e)","summary":"Target mean 500 mL, σ = 6 mL, sample n = 36 yields x̄ = 501.8 mL. Test if mean \u003e 500 mL at α = 0.05.","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":500,"sigma0":6,"n0":36,"mu1":502.5,"sigma1":6,"n1":36,"xBar":501.8,"alpha":0.05}},{"id":"espresso-yield","name":"Espresso Machine Under-Extraction (One-Sided \u003c)","summary":"Nominal shot 30 mL, σ = 1.8 mL, sample n = 25 yields x̄ = 29.35 mL. Test if mean \u003c 30 mL at α = 0.05.","testType":"less","sigmaLocked":true,"nLocked":true,"params":{"mu0":30,"sigma0":1.8,"n0":25,"mu1":29.1,"sigma1":1.8,"n1":25,"xBar":29.35,"alpha":0.05}},{"id":"resistor-calibration","name":"Precision Resistor Calibration (Two-Sided ≠)","summary":"Nominal 100 Ω, σ = 2.4 Ω, sample n = 36 yields x̄ = 100.85 Ω. Test if μ ≠ 100 Ω at α = 0.01.","testType":"two-sided","sigmaLocked":true,"nLocked":true,"params":{"mu0":100,"sigma0":2.4,"n0":36,"mu1":101.2,"sigma1":2.4,"n1":36,"xBar":100.85,"alpha":0.01}},{"id":"battery-life","name":"Lithium Cell Longevity Upgrade (One-Sided \u003e)","summary":"Previous mean 12.0 h, σ = 1.4 h, sample n = 49 yields x̄ = 12.42 h. Test if μ \u003e 12.0 h at α = 0.05.","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":12,"sigma0":1.4,"n0":49,"mu1":12.55,"sigma1":1.4,"n1":49,"xBar":12.42,"alpha":0.05}},{"id":"cereal-packaging","name":"Cereal Box Net Weight Audit (One-Sided \u003c)","summary":"Label weight 750 g, σ = 12 g, sample n = 64 yields x̄ = 747.8 g. Test if μ \u003c 750 g at α = 0.025.","testType":"less","sigmaLocked":true,"nLocked":true,"params":{"mu0":750,"sigma0":12,"n0":64,"mu1":746,"sigma1":12,"n1":64,"xBar":747.8,"alpha":0.025}},{"id":"high-power-large-n","name":"Large Sample Power Comparison (n = 100, Two-Sided)","summary":"Demonstrates narrow sampling SD (σ̄ = 1) vs wide underlying population (σ = 10), yielding low β.","testType":"two-sided","sigmaLocked":true,"nLocked":true,"params":{"mu0":65,"sigma0":10,"n0":100,"mu1":68.2,"sigma1":10,"n1":100,"xBar":67.1,"alpha":0.05}},{"id":"low-power-small-n","name":"Small Sample High Type II Error (n = 9, One-Sided \u003e)","summary":"Small sample size (n = 9) causes wide curve overlap and a large Type II error probability β.","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":20,"sigma0":4.5,"n0":9,"mu1":22.2,"sigma1":4.5,"n1":9,"xBar":22.6,"alpha":0.05}}];
   const DEFINITIONS = [{"term":"Population Mean","symbol":"μ","definition":"The true mean of the entire underlying population. In hypothesis testing, μ₀ represents the assumed population mean under the null hypothesis, while μ₁ represents a specific true mean under the alternate hypothesis.","formula":"X ~ N(μ, σ²)"},{"term":"Sample Mean","symbol":"x̄","definition":"The arithmetic mean calculated from an observed random sample of size n. For a normal population N(μ, σ²), the distribution of the sample mean X̄ is normal with mean μ and standard deviation σ̄ = σ / √n.","formula":"X̄ ~ N(μ, σ² / n),   σ̄ = σ / √n"},{"term":"Null Hypothesis","symbol":"H₀","definition":"The default claim or status-quo statement about the population mean (written H₀: μ = μ₀) that is assumed true unless sample evidence is strong enough to reject it.","formula":"H₀: μ = μ₀"},{"term":"Alternate Hypothesis","symbol":"H₁","definition":"The competing claim being tested against H₀. It can be one-sided greater (μ \u003e μ₀), one-sided less (μ \u003c μ₀), or two-sided (μ ≠ μ₀).","formula":"H₁: μ \u003e μ₀   |   H₁: μ \u003c μ₀   |   H₁: μ ≠ μ₀"},{"term":"Significance Level","symbol":"α","definition":"The maximum acceptable probability of rejecting H₀ when H₀ is actually true (the probability of a Type I error). Common VCE values are α = 0.05 (5%) and α = 0.01 (1%).","formula":"α = P(Reject H₀ | H₀ is true)"},{"term":"p-Value","symbol":"p","definition":"Assuming H₀ is true, the probability of obtaining a sample mean at least as extreme as the observed sample mean x̄ (in the direction specified by H₁; doubled for a two-sided test).","formula":"p = P(X̄ as or more extreme than x̄ | μ = μ₀)"},{"term":"Critical Value","symbol":"C","definition":"The boundary value(s) of the sample mean x̄ that separate the rejection region from the non-rejection region at significance level α. Two-sided tests have two critical values C₁ and C₂.","formula":"C = μ₀ ± z · (σ₀ / √n₀)"},{"term":"Type I Error","symbol":"α","definition":"Rejecting the null hypothesis H₀ when H₀ is in fact true (a false positive). The probability of committing a Type I error equals the significance level α.","formula":"P(Type I Error) = α"},{"term":"Type II Error","symbol":"β","definition":"Failing to reject the null hypothesis H₀ when the alternate hypothesis H₁ (with true mean μ₁) is actually true (a false negative). Statistical power equals 1 − β.","formula":"β = P(Do not reject H₀ | μ = μ₁)"}];
   const STEPS = [{"step":"1. State the Hypotheses","detail":"Define the population parameter μ, state H₀: μ = μ₀, and state H₁ (μ \u003e μ₀, μ \u003c μ₀, or μ ≠ μ₀) along with the significance level α."},{"step":"2. Identify the Sampling Distribution under H₀","detail":"Compute the standard deviation of the sample mean σ̄₀ = σ₀ / √n₀ so that X̄ ~ N(μ₀, σ̄₀²)."},{"step":"3. Calculate the p-Value (or Critical Value C)","detail":"Find Z₀ = (x̄ − μ₀) / σ̄₀ and compute the tail probability p under H₀, or compare x̄ directly against the critical value(s) C."},{"step":"4. Make the Decision","detail":"If p \u003c α (equivalently, if x̄ falls inside the critical rejection region), reject H₀. Otherwise, if p ≥ α, do not reject H₀."},{"step":"5. State Conclusion in Context","detail":"Conclude clearly in the context of the problem whether there is sufficient statistical evidence at the α level of significance to support H₁."}];
-  const INITIAL = {"testType":"greater","params":{"mu0":100,"sigma0":12,"n0":36,"mu1":104,"sigma1":12,"n1":36,"xBar":103.6,"alpha":0.05},"sigmaLocked":true,"nLocked":true,"themeId":"academic-azure","scenarioId":"custom-default","showAlpha":true,"showBeta":true,"showPValue":true,"showH0":true,"showH1":true,"showUnderlying":false,"showInflection":false,"showZValues":false,"showGrid":true,"gridIntensity":0.45,"shadingOpacity":0.3,"annotationScale":1.5,"defScale":1.5};
+  const INITIAL = {"testType":"greater","params":{"mu0":100,"sigma0":12,"n0":36,"mu1":104,"sigma1":12,"n1":36,"xBar":103.6,"alpha":0.05},"sigmaLocked":true,"nLocked":true,"themeId":"academic-azure","scenarioId":"custom-default","showAlpha":true,"showBeta":true,"showPValue":true,"showAlphaLabel":true,"showBetaLabel":true,"showPValueLabel":true,"showH0":true,"showH1":true,"showUnderlying":false,"showInflection":false,"showZValues":false,"showGrid":true,"gridIntensity":0.45,"shadingOpacity":0.3,"annotationScale":1.5,"defScale":1.5};
 
   const state = {
     testType: INITIAL.testType,
@@ -147,6 +150,9 @@
     showAlpha: INITIAL.showAlpha,
     showBeta: INITIAL.showBeta,
     showPValue: INITIAL.showPValue,
+    showAlphaLabel: INITIAL.showAlphaLabel ?? true,
+    showBetaLabel: INITIAL.showBetaLabel ?? true,
+    showPValueLabel: INITIAL.showPValueLabel ?? true,
     showH0: INITIAL.showH0 ?? true,
     showH1: INITIAL.showH1 ?? true,
     showUnderlying: INITIAL.showUnderlying,
@@ -503,12 +509,247 @@
       ctx.fillStyle = mk.color; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(mk.label, px, ly + 1);
     });
 
-    ctx.font = '700 ' + Math.round(12 * state.annotationScale) + 'px "Plus Jakarta Sans", sans-serif';
+    const labelBounds = [];
+    const peakFont = Math.round(12 * state.annotationScale);
+    ctx.font = '700 ' + peakFont + 'px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
     const pk0 = yToPx(normalPdf(p.mu0, p.mu0, stats.se0));
-    if (state.showH0 && p.mu0 >= bounds.xMin && p.mu0 <= bounds.xMax && pk0 > m.padTop + 14) { ctx.fillStyle = theme.h0Color; ctx.fillText('H₀', xToPx(p.mu0), pk0 - 6); }
+    if (state.showH0 && p.mu0 >= bounds.xMin && p.mu0 <= bounds.xMax && pk0 > m.padTop + 14) {
+      const h0x = xToPx(p.mu0), h0w = ctx.measureText('H₀').width + 8;
+      ctx.fillStyle = theme.h0Color; ctx.fillText('H₀', h0x, pk0 - 6);
+      labelBounds.push({ x: h0x - h0w / 2, y: pk0 - 6 - peakFont, w: h0w, h: peakFont + 4 });
+    }
     const pk1 = yToPx(normalPdf(p.mu1, p.mu1, stats.se1));
-    if (state.showH1 && p.mu1 >= bounds.xMin && p.mu1 <= bounds.xMax && pk1 > m.padTop + 14) { ctx.fillStyle = theme.h1Color; ctx.fillText('H₁', xToPx(p.mu1), pk1 - 6); }
+    if (state.showH1 && p.mu1 >= bounds.xMin && p.mu1 <= bounds.xMax && pk1 > m.padTop + 14) {
+      const h1x = xToPx(p.mu1), h1w = ctx.measureText('H₁').width + 8;
+      ctx.fillStyle = theme.h1Color; ctx.fillText('H₁', h1x, pk1 - 6);
+      labelBounds.push({ x: h1x - h1w / 2, y: pk1 - 6 - peakFont, w: h1w, h: peakFont + 4 });
+    }
+    if (state.showZValues) {
+      const zFont = Math.round(12 * state.annotationScale), pb = Math.round(10 * state.annotationScale);
+      const l1 = 'Z₀ = (x̄ − μ₀) / σ̄₀ = ' + formatNum(stats.z0, 4);
+      const l2 = 'Z₁ = (x̄ − μ₁) / σ̄₁ = ' + formatNum(stats.z1, 4);
+      ctx.font = '600 ' + zFont + 'px "IBM Plex Mono", monospace';
+      const wb = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + pb * 2, lh = zFont * 1.45, hb = pb * 2 + lh * 2;
+      labelBounds.push({ x: m.padLeft + m.plotW - wb - 12, y: m.padTop + 10, w: wb, h: hb });
+    }
+    if (state.hoveredAxis) {
+      const ht = state.hoveredAxis === 'x' ? 'Drag horizontally to rescale x-axis' : 'Drag vertically to rescale y-axis';
+      ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+      labelBounds.push({ x: m.padLeft + 12, y: m.padTop + 10, w: ctx.measureText(ht).width + 16, h: 24 });
+    }
+
+    const tailAnchorX = (mean, sd, bound, side) => {
+      const cdfB = normalCdf(bound, mean, sd);
+      if (side === 'right') {
+        const rem = 1 - cdfB;
+        if (rem > 1e-5) return mean + sd * invNormalCdf(Math.min(0.999999, cdfB + 0.42 * rem));
+        return bound + 0.38 * sd;
+      } else {
+        if (cdfB > 1e-5) return mean + sd * invNormalCdf(Math.max(0.000001, 0.58 * cdfB));
+        return bound - 0.38 * sd;
+      }
+    };
+    const callouts = [];
+    if (state.showAlphaLabel) {
+      let ax = p.mu0, dir = 'right';
+      if (state.testType === 'greater' && stats.criticalHigh !== null) { ax = tailAnchorX(p.mu0, stats.se0, stats.criticalHigh, 'right'); dir = 'right'; }
+      else if (state.testType === 'less' && stats.criticalLow !== null) { ax = tailAnchorX(p.mu0, stats.se0, stats.criticalLow, 'left'); dir = 'left'; }
+      else if (state.testType === 'two-sided') {
+        if (p.mu1 >= p.mu0 && stats.criticalLow !== null) { ax = tailAnchorX(p.mu0, stats.se0, stats.criticalLow, 'left'); dir = 'left'; }
+        else if (stats.criticalHigh !== null) { ax = tailAnchorX(p.mu0, stats.se0, stats.criticalHigh, 'right'); dir = 'right'; }
+      }
+      const pv = normalPdf(ax, p.mu0, stats.se0);
+      callouts.push({ id: 'alpha', text: 'α = ' + formatNum(p.alpha, 4), color: theme.alphaFill, anchorX: ax, anchorY: 0.45 * pv, alignDir: dir });
+    }
+    if (state.showPValueLabel) {
+      let pxA = p.xBar, dir = 'right';
+      if (state.testType === 'greater') { pxA = tailAnchorX(p.mu0, stats.se0, p.xBar, 'right'); dir = 'right'; }
+      else if (state.testType === 'less') { pxA = tailAnchorX(p.mu0, stats.se0, p.xBar, 'left'); dir = 'left'; }
+      else {
+        if (p.xBar >= p.mu0) { pxA = tailAnchorX(p.mu0, stats.se0, p.xBar, 'right'); dir = 'right'; }
+        else { pxA = tailAnchorX(p.mu0, stats.se0, p.xBar, 'left'); dir = 'left'; }
+      }
+      const pv = normalPdf(pxA, p.mu0, stats.se0);
+      callouts.push({ id: 'pvalue', text: 'p = ' + formatNum(stats.pValue, 5), color: theme.pValueFill, anchorX: pxA, anchorY: 0.45 * pv, alignDir: dir });
+    }
+    if (state.showBetaLabel) {
+      let bx = p.mu1, dir = p.mu1 >= p.mu0 ? 'right' : 'left';
+      if (state.testType === 'greater' && stats.criticalHigh !== null) { bx = tailAnchorX(p.mu1, stats.se1, stats.criticalHigh, 'left'); dir = 'left'; }
+      else if (state.testType === 'less' && stats.criticalLow !== null) { bx = tailAnchorX(p.mu1, stats.se1, stats.criticalLow, 'right'); dir = 'right'; }
+      else if (state.testType === 'two-sided' && stats.criticalLow !== null && stats.criticalHigh !== null) {
+        const p1 = normalCdf(stats.criticalLow, p.mu1, stats.se1), p2 = normalCdf(stats.criticalHigh, p.mu1, stats.se1);
+        bx = (p2 - p1 > 1e-5) ? p.mu1 + stats.se1 * invNormalCdf(0.5 * (p1 + p2)) : 0.5 * (stats.criticalLow + stats.criticalHigh);
+        dir = 'center';
+      }
+      const pv = normalPdf(bx, p.mu1, stats.se1);
+      callouts.push({ id: 'beta', text: 'β = ' + formatNum(stats.beta, 5), color: theme.betaFill, anchorX: bx, anchorY: 0.45 * pv, alignDir: dir });
+    }
+    const visCallouts = callouts.filter(c => c.anchorX >= bounds.xMin && c.anchorX <= bounds.xMax);
+    if (visCallouts.length > 0) {
+      const s = state.annotationScale;
+      const cFont = Math.round(11.5 * s), padX = Math.round(8 * s), padY = Math.round(5 * s);
+      const boxH = cFont + padY * 2;
+      const plotLeft = m.padLeft + 8, plotRight = m.padLeft + m.plotW - 8;
+      const plotTopLim = m.padTop + 8, plotBotLim = Math.min(yToPx(0), m.padTop + m.plotH) - 8;
+
+      const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) => (p2x - p1x) * (p3y - p1y) - (p2y - p1y) * (p3x - p1x);
+      const onSeg = (px, py, qx, qy, rx, ry) => qx <= Math.max(px, rx) + 1e-6 && qx >= Math.min(px, rx) - 1e-6 && qy <= Math.max(py, ry) + 1e-6 && qy >= Math.min(py, ry) - 1e-6;
+      const segsInt = (ax, ay, bx, by, cx, cy, dx, dy) => {
+        const d1 = ccw(cx, cy, dx, dy, ax, ay), d2 = ccw(cx, cy, dx, dy, bx, by);
+        const d3 = ccw(ax, ay, bx, by, cx, cy), d4 = ccw(ax, ay, bx, by, dx, dy);
+        if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+        if (Math.abs(d1) < 1e-6 && onSeg(cx, cy, ax, ay, dx, dy)) return true;
+        if (Math.abs(d2) < 1e-6 && onSeg(cx, cy, bx, by, dx, dy)) return true;
+        if (Math.abs(d3) < 1e-6 && onSeg(ax, ay, cx, cy, bx, by)) return true;
+        if (Math.abs(d4) < 1e-6 && onSeg(ax, ay, dx, dy, bx, by)) return true;
+        return false;
+      };
+      const rectsOv = (a, b, pad = 0) => !(a.x + a.w + pad <= b.x || a.x - pad >= b.x + b.w || a.y + a.h + pad <= b.y || a.y - pad >= b.y + b.h);
+      const ptInRect = (px, py, r, pad = 0) => px >= r.x - pad && px <= r.x + r.w + pad && py >= r.y - pad && py <= r.y + r.h + pad;
+      const segIntRect = (x1, y1, x2, y2, r, pad = 0) => {
+        const rx = r.x - pad, ry = r.y - pad, rw = r.w + pad * 2, rh = r.h + pad * 2;
+        if ((x1 >= rx && x1 <= rx + rw && y1 >= ry && y1 <= ry + rh) || (x2 >= rx && x2 <= rx + rw && y2 >= ry && y2 <= ry + rh)) return true;
+        return segsInt(x1, y1, x2, y2, rx, ry, rx + rw, ry) || segsInt(x1, y1, x2, y2, rx + rw, ry, rx + rw, ry + rh) || segsInt(x1, y1, x2, y2, rx + rw, ry + rh, rx, ry + rh) || segsInt(x1, y1, x2, y2, rx, ry + rh, rx, ry);
+      };
+      const ptSegDist = (px, py, x1, y1, x2, y2) => {
+        const dx = x2 - x1, dy = y2 - y1, lenSq = dx * dx + dy * dy;
+        if (lenSq < 1e-6) return Math.hypot(px - x1, py - y1);
+        const t = Math.min(1, Math.max(0, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+      };
+      const boxExit = (r, dotX, dotY) => {
+        const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = dotX - cx, dy = dotY - cy, hw = r.w / 2, hh = r.h / 2;
+        if (Math.abs(dx) <= hw && Math.abs(dy) <= hh) return { x: cx, y: cy };
+        const tx = Math.abs(dx) > 1e-6 ? hw / Math.abs(dx) : Infinity, ty = Math.abs(dy) > 1e-6 ? hh / Math.abs(dy) : Infinity;
+        const t = Math.min(tx, ty);
+        return { x: cx + dx * t, y: cy + dy * t };
+      };
+      const minCurvePy = (bx, bw) => {
+        let mp = yToPx(0);
+        for (let i = 0; i <= 6; i++) {
+          const px = bx - 3 + ((bw + 6) * i) / 6, xV = bounds.xMin + ((px - m.padLeft) / m.plotW) * xRange;
+          if (state.showH0) mp = Math.min(mp, yToPx(normalPdf(xV, p.mu0, stats.se0)));
+          if (state.showH1) mp = Math.min(mp, yToPx(normalPdf(xV, p.mu1, stats.se1)));
+        }
+        return mp;
+      };
+      const curveCost = (r) => {
+        let cost = 0;
+        const xAxisBase = yToPx(0);
+        for (let i = 0; i <= 6; i++) {
+          const px = r.x - 2 + ((r.w + 4) * i) / 6, xV = bounds.xMin + ((px - m.padLeft) / m.plotW) * xRange;
+          const curves = [];
+          if (state.showH0) curves.push(yToPx(normalPdf(xV, p.mu0, stats.se0)));
+          if (state.showH1) curves.push(yToPx(normalPdf(xV, p.mu1, stats.se1)));
+          if (state.showUnderlying) {
+            if (state.showH0) curves.push(yToPx(normalPdf(xV, p.mu0, p.sigma0)));
+            if (state.showH1) curves.push(yToPx(normalPdf(xV, p.mu1, p.sigma1)));
+          }
+          curves.forEach(cy => {
+            if (cy >= r.y - 5 && cy <= r.y + r.h + 5) cost += 340;
+            else if (cy < r.y - 5 && r.y + r.h <= xAxisBase) cost += 95;
+          });
+        }
+        return cost;
+      };
+
+      ctx.font = '600 ' + cFont + 'px "IBM Plex Mono", monospace';
+      const prepared = visCallouts.map(c => {
+        const dotX = xToPx(c.anchorX), dotY = Math.min(yToPx(0) - 4, Math.max(m.padTop + 10, yToPx(c.anchorY)));
+        const boxW = ctx.measureText(c.text).width + padX * 2, halfW = boxW / 2;
+        const dxOffsets = c.alignDir === 'right'
+          ? [halfW + 18*s, halfW + 52*s, halfW + 92*s, halfW + 140*s, halfW + 195*s, halfW + 250*s, 0, -(halfW + 20*s), -(halfW + 64*s), -(halfW + 118*s)]
+          : c.alignDir === 'left'
+          ? [-(halfW + 18*s), -(halfW + 52*s), -(halfW + 92*s), -(halfW + 140*s), -(halfW + 195*s), -(halfW + 250*s), 0, halfW + 20*s, halfW + 64*s, halfW + 118*s]
+          : [0, -(halfW + 24*s), halfW + 24*s, -(halfW + 70*s), halfW + 70*s, -(halfW + 125*s), halfW + 125*s];
+        const rawC = [];
+        const addCand = (rawX, rawY) => {
+          const bx = Math.min(Math.max(plotLeft, plotRight - boxW), Math.max(plotLeft, rawX));
+          const by = Math.min(Math.max(plotTopLim, plotBotLim - boxH), Math.max(plotTopLim, rawY));
+          if (rawC.some(rc => Math.abs(rc.rect.x - bx) < 7 && Math.abs(rc.rect.y - by) < 7)) return;
+          const rect = { x: bx, y: by, w: boxW, h: boxH }, exit = boxExit(rect, dotX, dotY);
+          const cx = bx + boxW / 2, cy = by + boxH / 2;
+          let cost = Math.hypot(cx - dotX, cy - dotY) * 0.36 + curveCost(rect);
+          if (ptInRect(dotX, dotY, rect, 6)) cost += 50000;
+          if (c.alignDir === 'right' && cx < dotX - 4) cost += 140;
+          if (c.alignDir === 'left' && cx > dotX + 4) cost += 140;
+          if (by > dotY + 4) cost += 75;
+          labelBounds.forEach(obs => {
+            if (rectsOv(rect, obs, 4)) cost += 4000;
+            if (segIntRect(exit.x, exit.y, dotX, dotY, obs, 2)) cost += 2000;
+          });
+          rawC.push({ rect, exit, cost });
+        };
+        dxOffsets.forEach(dxC => {
+          const rawBx = Math.min(Math.max(plotLeft, plotRight - boxW), Math.max(plotLeft, dotX + dxC - halfW));
+          const minC = minCurvePy(rawBx, boxW);
+          addCand(rawBx, minC - boxH - 10 * s);
+          addCand(rawBx, minC - boxH * 2 - 20 * s);
+          addCand(rawBx, dotY - boxH - 22 * s);
+          addCand(rawBx, dotY - boxH - 58 * s);
+          addCand(rawBx, dotY - boxH * 0.5);
+          addCand(rawBx, dotY + 12 * s);
+          if (Math.abs(rawBx + halfW - dotX) > halfW + 14) addCand(rawBx, plotBotLim - boxH);
+        });
+        rawC.sort((a, b) => a.cost - b.cost);
+        return { spec: c, dotX, dotY, w: boxW, h: boxH, candidates: rawC.slice(0, visCallouts.length >= 3 ? 18 : 26) };
+      });
+
+      const pairCost = (pA, cA, pB, cB) => {
+        let c = 0;
+        if (rectsOv(cA.rect, cB.rect, 8)) c += 1e6;
+        if (ptInRect(pA.dotX, pA.dotY, cB.rect, 8)) c += 1e6;
+        if (ptInRect(pB.dotX, pB.dotY, cA.rect, 8)) c += 1e6;
+        if (segIntRect(cA.exit.x, cA.exit.y, pA.dotX, pA.dotY, cB.rect, 5)) c += 1e6;
+        if (segIntRect(cB.exit.x, cB.exit.y, pB.dotX, pB.dotY, cA.rect, 5)) c += 1e6;
+        if (segsInt(cA.exit.x, cA.exit.y, pA.dotX, pA.dotY, cB.exit.x, cB.exit.y, pB.dotX, pB.dotY)) c += 1e6;
+        if (ptSegDist(pA.dotX, pA.dotY, cB.exit.x, cB.exit.y, pB.dotX, pB.dotY) < 9) c += 50000;
+        if (ptSegDist(pB.dotX, pB.dotY, cA.exit.x, cA.exit.y, pA.dotX, pA.dotY) < 9) c += 50000;
+        if (pA.spec.alignDir === pB.spec.alignDir && pA.spec.alignDir !== 'center') {
+          const ax = cA.rect.x + cA.rect.w / 2, bx = cB.rect.x + cB.rect.w / 2;
+          if (pA.spec.alignDir === 'right') {
+            if (pB.dotX > pA.dotX && pB.dotY >= pA.dotY && cB.rect.y > cA.rect.y && bx >= ax) c -= 35;
+            if (pA.dotX > pB.dotX && pA.dotY >= pB.dotY && cA.rect.y > cB.rect.y && ax >= bx) c -= 35;
+          } else {
+            if (pB.dotX < pA.dotX && pB.dotY >= pA.dotY && cB.rect.y > cA.rect.y && bx <= ax) c -= 35;
+            if (pA.dotX < pB.dotX && pA.dotY >= pB.dotY && cA.rect.y > cB.rect.y && ax <= bx) c -= 35;
+          }
+        }
+        return c;
+      };
+
+      const chosen = prepared.map(p => p.candidates[0]), cur = new Array(prepared.length);
+      let bestCost = Infinity;
+      const search = (idx, acc) => {
+        if (acc >= bestCost) return;
+        if (idx === prepared.length) { bestCost = acc; for (let k = 0; k < prepared.length; k++) chosen[k] = cur[k]; return; }
+        const pIdx = prepared[idx];
+        for (let i = 0; i < pIdx.candidates.length; i++) {
+          const cand = pIdx.candidates[i];
+          let sc = acc + cand.cost;
+          if (sc >= bestCost) continue;
+          for (let prev = 0; prev < idx; prev++) { sc += pairCost(prepared[prev], cur[prev], pIdx, cand); if (sc >= bestCost) break; }
+          if (sc < bestCost) { cur[idx] = cand; search(idx + 1, sc); }
+        }
+      };
+      search(0, 0);
+
+      ctx.save(); ctx.beginPath(); ctx.rect(m.padLeft, m.padTop, m.plotW, m.plotH); ctx.clip();
+      ctx.font = '600 ' + cFont + 'px "IBM Plex Mono", monospace';
+      for (let i = 0; i < prepared.length; i++) {
+        const pItem = prepared[i], cand = chosen[i], { x: bx, y: by, w: boxW } = cand.rect;
+        ctx.strokeStyle = pItem.spec.color; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(cand.exit.x, cand.exit.y); ctx.lineTo(pItem.dotX, pItem.dotY); ctx.stroke();
+        ctx.fillStyle = pItem.spec.color; ctx.beginPath(); ctx.arc(pItem.dotX, pItem.dotY, 4.2 * Math.sqrt(s), 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = theme.canvasBg; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = theme.zCalloutBg; ctx.fillRect(bx, by, boxW, boxH);
+        ctx.strokeStyle = pItem.spec.color; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, boxW, boxH);
+        ctx.fillStyle = pItem.spec.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(pItem.spec.text, bx + boxW / 2, by + boxH / 2 + 0.5);
+      }
+      ctx.restore();
+    }
 
     if (state.showZValues) {
       const zFont = Math.round(12 * state.annotationScale), pb = Math.round(10 * state.annotationScale);
@@ -571,6 +812,9 @@
     };
     styleCurveBtn('btnH0Curve', state.showH0, t.h0Color, 'H₀ Curve');
     styleCurveBtn('btnH1Curve', state.showH1, t.h1Color, 'H₁ Curve');
+    styleCurveBtn('btnAlphaLabel', state.showAlphaLabel, t.alphaFill, 'α Label');
+    styleCurveBtn('btnBetaLabel', state.showBetaLabel, t.betaFill, 'β Label');
+    styleCurveBtn('btnPValueLabel', state.showPValueLabel, t.pValueFill, 'p Label');
     setTool('btnUnderlying', state.showUnderlying);
     setTool('btnInflection', state.showInflection);
     setTool('btnZValues', state.showZValues);
@@ -831,6 +1075,9 @@
 
   document.getElementById('btnH0Curve').onclick = () => { state.showH0 = !state.showH0; applyThemeStyles(); renderGraph(); };
   document.getElementById('btnH1Curve').onclick = () => { state.showH1 = !state.showH1; applyThemeStyles(); renderGraph(); };
+  document.getElementById('btnAlphaLabel').onclick = () => { state.showAlphaLabel = !state.showAlphaLabel; applyThemeStyles(); renderGraph(); };
+  document.getElementById('btnBetaLabel').onclick = () => { state.showBetaLabel = !state.showBetaLabel; applyThemeStyles(); renderGraph(); };
+  document.getElementById('btnPValueLabel').onclick = () => { state.showPValueLabel = !state.showPValueLabel; applyThemeStyles(); renderGraph(); };
   document.getElementById('btnUnderlying').onclick = () => { state.showUnderlying = !state.showUnderlying; applyThemeStyles(); autoScale(); };
   document.getElementById('btnInflection').onclick = () => { state.showInflection = !state.showInflection; applyThemeStyles(); renderGraph(); };
   document.getElementById('btnZValues').onclick = () => { state.showZValues = !state.showZValues; applyThemeStyles(); renderMetrics(); renderGraph(); };
