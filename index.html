@@ -1104,7 +1104,7 @@
          - category: "Calculus & DE" | "Vectors & 3D" | "Algebra & Trig" | "Physics" | "Utilities"
          - summary:  Short 1-line description
          - motif:    "parametric" | "quadratic" | "studio" | "vector" | "calculator"
-                     | "trig" | "reciprocal-trig" | "selector" | "de" | "surface" | "integral" | "integral-lab" | "linear" | "projectile" | "collision" | "spring" | "orbit" | "circular-motion" | "incline" | "complex" | "motor-generator" | "exam-lab" | "physics-exam-lab" | "methods-exam-lab" | "placeholder"
+                     | "trig" | "reciprocal-trig" | "selector" | "de" | "surface" | "integral" | "integral-lab" | "linear" | "projectile" | "collision" | "spring" | "orbit" | "circular-motion" | "incline" | "complex" | "motor-generator" | "exam-lab" | "physics-exam-lab" | "methods-exam-lab" | "hypothesis-test" | "placeholder"
          - color:    "blue" | "orange" | "purple" | "green" | "indigo"
                      | "yellow" | "teal" | "red" | "cyan" | "pink"
        ========================================================================= */
@@ -1302,12 +1302,20 @@
     "color": "purple"
   },
   {
+    "name": "Hypothesis Test Lab",
+    "file": "Hypothesis Test Lab.html",
+    "category": "Calculus & DE",
+    "summary": "Overlapping H0 and H1 normal distribution PDFs, critical regions, alpha/beta errors, and p-values.",
+    "motif": "hypothesis-test",
+    "color": "orange"
+  },
+  {
     "name": "Placeholder 1",
     "file": "Placeholder 1.html",
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "orange"
+    "color": "teal"
   },
   {
     "name": "Placeholder 2",
@@ -1315,7 +1323,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "teal"
+    "color": "red"
   },
   {
     "name": "Placeholder 3",
@@ -1323,7 +1331,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "red"
+    "color": "cyan"
   },
   {
     "name": "Placeholder 4",
@@ -1331,7 +1339,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "cyan"
+    "color": "pink"
   },
   {
     "name": "Placeholder 5",
@@ -1339,7 +1347,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "pink"
+    "color": "indigo"
   },
   {
     "name": "Placeholder 6",
@@ -1347,7 +1355,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "indigo"
+    "color": "blue"
   },
   {
     "name": "Placeholder 7",
@@ -1355,7 +1363,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "blue"
+    "color": "yellow"
   },
   {
     "name": "Placeholder 8",
@@ -1363,7 +1371,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "yellow"
+    "color": "green"
   },
   {
     "name": "Placeholder 9",
@@ -1371,7 +1379,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "green"
+    "color": "purple"
   },
   {
     "name": "Placeholder 10",
@@ -1379,7 +1387,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "purple"
+    "color": "orange"
   },
   {
     "name": "Placeholder 11",
@@ -1387,7 +1395,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "orange"
+    "color": "teal"
   },
   {
     "name": "Placeholder 12",
@@ -1395,7 +1403,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "teal"
+    "color": "red"
   },
   {
     "name": "Placeholder 13",
@@ -1403,7 +1411,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "red"
+    "color": "cyan"
   },
   {
     "name": "Placeholder 14",
@@ -1411,19 +1419,11 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "cyan"
+    "color": "pink"
   },
   {
     "name": "Placeholder 15",
     "file": "Placeholder 15.html",
-    "category": "Placeholders",
-    "summary": "Reserved tile for a future interactive math or physics simulator.",
-    "motif": "placeholder",
-    "color": "pink"
-  },
-  {
-    "name": "Placeholder 16",
-    "file": "Placeholder 16.html",
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
@@ -1719,6 +1719,7 @@
         "exam-lab": '<svg viewBox="0 0 240 104"><rect x="48" y="12" width="132" height="80" rx="6" fill="' + f + '" stroke="' + p + '" stroke-width="2"/><rect x="58" y="21" width="22" height="10" rx="2" fill="' + c + '" stroke="' + p + '" stroke-width="1.4"/><line x1="88" y1="24" x2="146" y2="24" stroke="' + p + '" stroke-width="2" stroke-linecap="round"/><line x1="88" y1="30" x2="126" y2="30" stroke="' + s + '" stroke-width="1.5" stroke-linecap="round"/><rect x="156" y="21" width="14" height="10" rx="2" fill="none" stroke="' + s + '" stroke-width="1.3"/><line x1="58" y1="38" x2="170" y2="38" stroke="' + g + '" stroke-width="1.2"/><circle cx="63" cy="48" r="2.5" fill="' + p + '"/><line x1="71" y1="48" x2="112" y2="48" stroke="' + p + '" stroke-width="1.75" stroke-linecap="round"/><circle cx="63" cy="60" r="2.5" fill="none" stroke="' + s + '" stroke-width="1.5"/><line x1="71" y1="60" x2="104" y2="60" stroke="' + s + '" stroke-width="1.6" stroke-linecap="round"/><circle cx="63" cy="72" r="2.5" fill="none" stroke="' + s + '" stroke-width="1.5"/><line x1="71" y1="72" x2="108" y2="72" stroke="' + s + '" stroke-width="1.6" stroke-linecap="round"/><rect x="122" y="44" width="48" height="38" rx="3" fill="' + c + '" stroke="' + s + '" stroke-width="1.3"/><line x1="127" y1="72" x2="165" y2="72" stroke="' + g + '" stroke-width="1.1"/><line x1="132" y1="48" x2="132" y2="78" stroke="' + g + '" stroke-width="1.1"/><path d="M 132 72 Q 146 46 163 54" fill="none" stroke="' + p + '" stroke-width="1.9" stroke-linecap="round"/><circle cx="149" cy="54" r="2.3" fill="' + p + '"/><circle cx="180" cy="76" r="12" fill="' + c + '" stroke="' + p + '" stroke-width="2"/><path d="M 174.5 76.5 L 178.5 80.5 L 185.5 72" fill="none" stroke="' + p + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
         "physics-exam-lab": '<svg viewBox="0 0 240 104"><rect x="48" y="12" width="132" height="80" rx="6" fill="' + f + '" stroke="' + p + '" stroke-width="2"/><rect x="58" y="21" width="22" height="10" rx="2" fill="' + c + '" stroke="' + p + '" stroke-width="1.4"/><line x1="88" y1="24" x2="146" y2="24" stroke="' + p + '" stroke-width="2" stroke-linecap="round"/><line x1="88" y1="30" x2="128" y2="30" stroke="' + s + '" stroke-width="1.5" stroke-linecap="round"/><rect x="156" y="21" width="14" height="10" rx="2" fill="none" stroke="' + s + '" stroke-width="1.3"/><line x1="58" y1="38" x2="170" y2="38" stroke="' + g + '" stroke-width="1.2"/><rect x="58" y="45" width="7" height="7" rx="1.5" fill="' + p + '"/><line x1="70" y1="48.5" x2="110" y2="48.5" stroke="' + p + '" stroke-width="1.75" stroke-linecap="round"/><rect x="58" y="57" width="7" height="7" rx="1.5" fill="none" stroke="' + s + '" stroke-width="1.4"/><line x1="70" y1="60.5" x2="102" y2="60.5" stroke="' + s + '" stroke-width="1.6" stroke-linecap="round"/><path d="M 58 74 C 63 67, 68 67, 73 74 C 78 81, 83 81, 88 74 C 93 67, 98 67, 103 74" fill="none" stroke="' + p + '" stroke-width="1.7" stroke-linecap="round"/><rect x="118" y="44" width="52" height="38" rx="3" fill="' + c + '" stroke="' + s + '" stroke-width="1.3"/><line x1="125" y1="75" x2="165" y2="75" stroke="' + g + '" stroke-width="1.1"/><line x1="125" y1="48" x2="125" y2="75" stroke="' + g + '" stroke-width="1.1"/><line x1="127" y1="73" x2="163" y2="51" stroke="' + p + '" stroke-width="1.75" stroke-linecap="round"/><g stroke="' + s + '" stroke-width="1.1"><line x1="134" y1="64" x2="134" y2="72"/><line x1="146" y1="58" x2="146" y2="66"/><line x1="158" y1="50" x2="158" y2="58"/></g><circle cx="134" cy="68" r="2" fill="' + p + '"/><circle cx="146" cy="62" r="2" fill="' + p + '"/><circle cx="158" cy="54" r="2" fill="' + p + '"/><circle cx="180" cy="76" r="12" fill="' + c + '" stroke="' + p + '" stroke-width="2"/><path d="M 174.5 76.5 L 178.5 80.5 L 185.5 72" fill="none" stroke="' + p + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
         "methods-exam-lab": '<svg viewBox="0 0 240 104"><rect x="48" y="12" width="132" height="80" rx="6" fill="' + f + '" stroke="' + p + '" stroke-width="2"/><rect x="58" y="21" width="22" height="10" rx="2" fill="' + c + '" stroke="' + p + '" stroke-width="1.4"/><line x1="88" y1="24" x2="146" y2="24" stroke="' + p + '" stroke-width="2" stroke-linecap="round"/><line x1="88" y1="30" x2="124" y2="30" stroke="' + s + '" stroke-width="1.5" stroke-linecap="round"/><rect x="156" y="21" width="14" height="10" rx="2" fill="none" stroke="' + s + '" stroke-width="1.3"/><line x1="58" y1="38" x2="170" y2="38" stroke="' + g + '" stroke-width="1.2"/><rect x="58" y="45" width="7" height="7" rx="1.5" fill="' + p + '"/><line x1="70" y1="48.5" x2="110" y2="48.5" stroke="' + p + '" stroke-width="1.75" stroke-linecap="round"/><rect x="58" y="57" width="7" height="7" rx="1.5" fill="none" stroke="' + s + '" stroke-width="1.4"/><line x1="70" y1="60.5" x2="104" y2="60.5" stroke="' + s + '" stroke-width="1.6" stroke-linecap="round"/><rect x="58" y="69" width="7" height="7" rx="1.5" fill="none" stroke="' + s + '" stroke-width="1.4"/><line x1="70" y1="72.5" x2="98" y2="72.5" stroke="' + s + '" stroke-width="1.6" stroke-linecap="round"/><rect x="118" y="44" width="52" height="38" rx="3" fill="' + c + '" stroke="' + s + '" stroke-width="1.3"/><line x1="123" y1="63" x2="165" y2="63" stroke="' + g + '" stroke-width="1.1"/><line x1="144" y1="47" x2="144" y2="79" stroke="' + g + '" stroke-width="1.1"/><line x1="128" y1="54" x2="142" y2="54" stroke="' + s + '" stroke-width="1.15" stroke-dasharray="2.5 2"/><path d="M 124 77 C 132 45, 140 48, 144 63 C 148 78, 156 81, 164 49" fill="none" stroke="' + p + '" stroke-width="1.85" stroke-linecap="round"/><circle cx="135" cy="54" r="2" fill="' + p + '"/><circle cx="153" cy="72" r="2" fill="' + p + '"/><circle cx="180" cy="76" r="12" fill="' + c + '" stroke="' + p + '" stroke-width="2"/><path d="M 174.5 76.5 L 178.5 80.5 L 185.5 72" fill="none" stroke="' + p + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        "hypothesis-test": '<svg viewBox="0 0 240 104"><line x1="20" y1="80" x2="220" y2="80" stroke="' + g + '" stroke-width="1.25" stroke-linecap="round"/><line x1="86" y1="20" x2="86" y2="80" stroke="' + g + '" stroke-width="1.2" stroke-dasharray="3 3"/><line x1="154" y1="20" x2="154" y2="80" stroke="' + g + '" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M 22 79.5 C 50 79.5, 62 24, 86 24 C 110 24, 122 79.5, 150 79.5 L 150 80 L 22 80 Z" fill="' + f + '"/><path d="M 90 79.5 C 102 79.5, 114 70, 124 55.5 L 124 80 L 90 80 Z" fill="' + c + '"/><path d="M 124 62.2 C 132 75, 140 79.5, 150 79.5 L 150 80 L 124 80 Z" fill="' + c + '"/><path d="M 90 79.5 C 118 79.5, 130 24, 154 24 C 178 24, 190 79.5, 218 79.5" fill="none" stroke="' + s + '" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round"/><path d="M 22 79.5 C 50 79.5, 62 24, 86 24 C 110 24, 122 79.5, 150 79.5" fill="none" stroke="' + p + '" stroke-width="2.25" stroke-linecap="round"/><line x1="124" y1="15" x2="124" y2="80" stroke="' + p + '" stroke-width="1.65" stroke-dasharray="3.5 3" stroke-linecap="round"/><circle cx="86" cy="24" r="3" fill="' + p + '"/><circle cx="154" cy="24" r="3" fill="' + c + '" stroke="' + p + '" stroke-width="1.75"/><circle cx="124" cy="80" r="3" fill="' + p + '"/></svg>',
         placeholder: '<svg viewBox="0 0 240 104"><line x1="28" y1="52" x2="212" y2="52" stroke="' + g + '"/><line x1="120" y1="14" x2="120" y2="90" stroke="' + g + '"/><rect x="84" y="24" width="72" height="56" rx="8" fill="' + f + '" stroke="' + s + '" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="120" y1="40" x2="120" y2="64" stroke="' + p + '" stroke-width="2.25" stroke-linecap="round"/><line x1="108" y1="52" x2="132" y2="52" stroke="' + p + '" stroke-width="2.25" stroke-linecap="round"/></svg>'
       };
       return map[motif] || map.placeholder;

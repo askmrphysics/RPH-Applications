@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hypothesis Test Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@1,8..60,500;1,8..60,600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+    .font-mono-tabular { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .font-math { font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif; font-style: italic; }
+    #app { min-height: 100vh; display: flex; flex-direction: column; }
+    #app.is-fullscreen { position: fixed; inset: 0; z-index: 50; height: 100vh; overflow: hidden; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 12px 24px; border-bottom: 1px solid; flex-wrap: wrap; }
+    .brand { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+    nav { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+    .nav-btn { background: none; border: none; border-bottom: 2px solid transparent; padding: 6px 2px; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; font-family: inherit; transition: color 0.15s, border-color 0.15s; }
+    .btn-primary { padding: 8px 16px; border-radius: 6px; border: none; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 24px; border-bottom: 1px solid; flex-wrap: wrap; }
+    .toolbar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .select-input { padding: 6px 10px; border-radius: 6px; border: 1px solid; font-size: 12.5px; font-weight: 500; font-family: inherit; cursor: pointer; max-width: 280px; }
+    .tool-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid; font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; font-family: inherit; background: transparent; transition: background-color 0.15s, border-color 0.15s; }
+    .main-layout { flex: 1; display: flex; min-height: 0; flex-direction: row; }
+    .stage-col { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .canvas-wrap { flex: 1; position: relative; min-height: 440px; user-select: none; }
+    canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    .hint-bar { padding: 6px 16px; font-size: 11.5px; border-top: 1px solid; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .metrics-strip { padding: 10px 16px; border-top: 1px solid; display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; font-size: 12px; }
+    .metrics-items { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; }
+    .sidebar { width: 360px; flex-shrink: 0; border-left: 1px solid; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 18px; }
+    .sidebar.hidden { display: none; }
+    .section-title { font-size: 12px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+    .switch-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 6px; border: 1px solid; font-size: 12px; font-weight: 500; cursor: pointer; background: transparent; font-family: inherit; margin-bottom: 6px; }
+    .swatch { width: 12px; height: 12px; border-radius: 2px; border: 1px solid; display: inline-block; margin-right: 8px; vertical-align: middle; }
+    .slider-block { margin-bottom: 10px; }
+    .slider-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 12px; font-weight: 500; }
+    .num-input { width: 92px; padding: 4px 8px; border-radius: 4px; border: 1px solid; font-size: 12px; text-align: right; font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+    input[type="range"].lab-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; outline: none; cursor: pointer; }
+    input[type="range"].lab-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); cursor: pointer; background: var(--thumb-color, #0284c7); }
+    .lock-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .lock-btn { padding: 7px 10px; border-radius: 6px; border: 1px solid; font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit; white-space: nowrap; text-align: center; }
+    hr.divider { border: none; border-top: 1px solid; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.52); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-backdrop.is-fs { padding: 0; }
+    .modal-card { width: 100%; max-width: 1024px; max-height: 88vh; border-radius: 8px; border: 1px solid; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
+    .modal-card.is-fs { max-width: none; max-height: none; height: 100%; width: 100%; border-radius: 0; }
+    .modal-head { padding: 16px 24px; border-bottom: 1px solid; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .modal-body { padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; flex: 1; }
+    .def-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .def-grid.single-col { grid-template-columns: 1fr; }
+    .def-card { padding: 18px; border-radius: 6px; border: 1px solid; }
+    .step-card { padding: 14px 16px; border-radius: 6px; border: 1px solid; margin-bottom: 10px; }
+    @media (max-width: 768px) { .def-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) {
+      .main-layout { flex-direction: column; }
+      .sidebar { width: 100%; border-left: none; border-top: 1px solid; max-height: none; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header id="topHeader">
+    <div class="brand">Hypothesis Test Lab</div>
+    <nav>
+      <button type="button" class="nav-btn" data-test="greater">One-Sided (&gt;)</button>
+      <button type="button" class="nav-btn" data-test="less">One-Sided (&lt;)</button>
+      <button type="button" class="nav-btn" data-test="two-sided">Two-Sided (&ne;)</button>
+      <button type="button" class="nav-btn" id="btnDefinitions">Definitions</button>
+    </nav>
+    <div>
+      <button type="button" class="btn-primary" id="btnDownloadHtml">Download HTML</button>
+    </div>
+  </header>
+
+  <div class="toolbar" id="workspaceToolbar">
+    <div class="toolbar-group">
+      <select class="select-input" id="scenarioSelect" aria-label="Mathematical Scenario"></select>
+      <select class="select-input" id="themeSelect" aria-label="Color Scheme"></select>
+    </div>
+    <div class="toolbar-group">
+      <button type="button" class="tool-btn" id="btnUnderlying">Underlying (n=1)</button>
+      <button type="button" class="tool-btn" id="btnInflection">Inflection Points</button>
+      <button type="button" class="tool-btn" id="btnZValues">Z-Values</button>
+      <button type="button" class="tool-btn" id="btnAutoScale">Auto Scale</button>
+      <button type="button" class="tool-btn" id="btnToggleControls">Hide Controls</button>
+      <button type="button" class="tool-btn" id="btnFullscreen">Full Screen</button>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="stage-col">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="graphCanvas"></canvas>
+      </div>
+      <div class="hint-bar" id="hintBar">
+        <span>Hover &amp; drag x/y axes to rescale &middot; Right-click &amp; drag to pan &middot; Scroll wheel to zoom</span>
+        <span class="font-mono-tabular" id="legendLine"></span>
+      </div>
+      <div class="metrics-strip" id="metricsStrip"></div>
+    </div>
+    <aside class="sidebar" id="sidebar"></aside>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="definitionsModal" role="dialog" aria-modal="true">
+  <div class="modal-card" id="modalCard">
+    <div class="modal-head" id="modalHead">
+      <div>
+        <div style="font-size:17px;font-weight:600;">VCE Specialist Mathematics &middot; Hypothesis Testing Reference</div>
+        <div style="font-size:12px;opacity:0.75;margin-top:2px;">Core definitions, formulas, and the five-step hypothesis testing procedure</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label for="defScaleSlider" style="font-size:12px;font-weight:500;white-space:nowrap;">Text Scale</label>
+          <input type="range" class="lab-slider" id="defScaleSlider" min="1" max="3" step="0.1" value="1.5" style="width:112px;">
+          <span class="font-mono-tabular" id="defScaleReadout" style="font-size:12px;width:38px;text-align:right;">1.5&times;</span>
+        </div>
+        <button type="button" class="tool-btn" id="btnDefFullscreen">Full Screen</button>
+        <button type="button" class="tool-btn" id="btnCloseModal">Close</button>
+      </div>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const THEMES = [{"id":"academic-azure","name":"1. Academic Azure & Amber (Light)","isDark":false,"isExamMode":false,"appBg":"#F8FAFC","panelBg":"#FFFFFF","panelSubtleBg":"#F1F5F9","borderColor":"#E2E8F0","textPrimary":"#0F172A","textMuted":"#475569","accentBg":"#0284C7","accentText":"#FFFFFF","canvasBg":"#FFFFFF","gridColor":"#F1F5F9","axisColor":"#334155","axisHighlightColor":"#0284C7","axisTextColor":"#334155","h0Color":"#0284C7","h1Color":"#D97706","alphaFill":"#DC2626","betaFill":"#7C3AED","pValueFill":"#059669","criticalColor":"#DC2626","xBarColor":"#0F172A","zCalloutBg":"rgba(255, 255, 255, 0.94)","zCalloutBorder":"#CBD5E1"},{"id":"dark-midnight","name":"2. Dark Mode (Midnight Slate)","isDark":true,"isExamMode":false,"appBg":"#0B1120","panelBg":"#111827","panelSubtleBg":"#1E293B","borderColor":"#273549","textPrimary":"#F1F5F9","textMuted":"#94A3B8","accentBg":"#38BDF8","accentText":"#0B1120","canvasBg":"#0F172A","gridColor":"#1E293B","axisColor":"#94A3B8","axisHighlightColor":"#38BDF8","axisTextColor":"#CBD5E1","h0Color":"#38BDF8","h1Color":"#FBBF24","alphaFill":"#F87171","betaFill":"#A78BFA","pValueFill":"#34D399","criticalColor":"#F87171","xBarColor":"#F8FAFC","zCalloutBg":"rgba(15, 23, 42, 0.94)","zCalloutBorder":"#334155"},{"id":"exam-bw","name":"3. Exam Mode (Black & White)","isDark":false,"isExamMode":true,"appBg":"#FFFFFF","panelBg":"#FFFFFF","panelSubtleBg":"#F4F4F5","borderColor":"#D4D4D8","textPrimary":"#000000","textMuted":"#3F3F46","accentBg":"#000000","accentText":"#FFFFFF","canvasBg":"#FFFFFF","gridColor":"#E4E4E7","axisColor":"#000000","axisHighlightColor":"#52525B","axisTextColor":"#000000","h0Color":"#000000","h1Color":"#52525B","alphaFill":"#18181B","betaFill":"#52525B","pValueFill":"#71717A","criticalColor":"#000000","xBarColor":"#000000","zCalloutBg":"rgba(255, 255, 255, 0.96)","zCalloutBorder":"#18181B"},{"id":"melbourne-blueprint","name":"4. Melbourne Blueprint (Dark Navy)","isDark":true,"isExamMode":false,"appBg":"#071324","panelBg":"#0B1B32","panelSubtleBg":"#122645","borderColor":"#1E3A5F","textPrimary":"#E2ECFF","textMuted":"#8FAAD4","accentBg":"#22D3EE","accentText":"#071324","canvasBg":"#09182D","gridColor":"#132A4A","axisColor":"#8FAAD4","axisHighlightColor":"#22D3EE","axisTextColor":"#CFE0FF","h0Color":"#22D3EE","h1Color":"#FACC15","alphaFill":"#FB7185","betaFill":"#818CF8","pValueFill":"#2DD4BF","criticalColor":"#FB7185","xBarColor":"#FFFFFF","zCalloutBg":"rgba(9, 24, 45, 0.94)","zCalloutBorder":"#284B7A"},{"id":"botanical-sage","name":"5. Botanical Sage & Terracotta","isDark":false,"isExamMode":false,"appBg":"#F6F7F4","panelBg":"#FFFFFF","panelSubtleBg":"#EDF0EA","borderColor":"#DCE2D7","textPrimary":"#1A241E","textMuted":"#4D5D53","accentBg":"#1E6B52","accentText":"#FFFFFF","canvasBg":"#FCFDFA","gridColor":"#EEF1EA","axisColor":"#2F3E34","axisHighlightColor":"#1E6B52","axisTextColor":"#2F3E34","h0Color":"#1E6B52","h1Color":"#C25934","alphaFill":"#B91C1C","betaFill":"#6D28D9","pValueFill":"#0D9488","criticalColor":"#B91C1C","xBarColor":"#1A241E","zCalloutBg":"rgba(252, 253, 250, 0.95)","zCalloutBorder":"#CBD5C6"},{"id":"crimson-cobalt","name":"6. Crimson & Cobalt","isDark":false,"isExamMode":false,"appBg":"#F9FAFB","panelBg":"#FFFFFF","panelSubtleBg":"#F3F4F6","borderColor":"#E5E7EB","textPrimary":"#111827","textMuted":"#4B5563","accentBg":"#1D4ED8","accentText":"#FFFFFF","canvasBg":"#FFFFFF","gridColor":"#F3F4F6","axisColor":"#1F2937","axisHighlightColor":"#1D4ED8","axisTextColor":"#1F2937","h0Color":"#1D4ED8","h1Color":"#DC2626","alphaFill":"#EA580C","betaFill":"#4338CA","pValueFill":"#16A34A","criticalColor":"#EA580C","xBarColor":"#111827","zCalloutBg":"rgba(255, 255, 255, 0.95)","zCalloutBorder":"#D1D5DB"},{"id":"colorblind-okabe","name":"7. Colorblind Safe (Okabe-Ito)","isDark":false,"isExamMode":false,"appBg":"#FAFAFA","panelBg":"#FFFFFF","panelSubtleBg":"#F0F2F5","borderColor":"#D9DFE6","textPrimary":"#111827","textMuted":"#4B5563","accentBg":"#0072B2","accentText":"#FFFFFF","canvasBg":"#FFFFFF","gridColor":"#F0F2F5","axisColor":"#1F2937","axisHighlightColor":"#0072B2","axisTextColor":"#1F2937","h0Color":"#0072B2","h1Color":"#D55E00","alphaFill":"#CC79A7","betaFill":"#E69F00","pValueFill":"#009E73","criticalColor":"#D55E00","xBarColor":"#000000","zCalloutBg":"rgba(255, 255, 255, 0.95)","zCalloutBorder":"#CBD5E1"},{"id":"warm-parchment","name":"8. Warm Parchment & Ink","isDark":false,"isExamMode":false,"appBg":"#F7F3EA","panelBg":"#FFFDF8","panelSubtleBg":"#EFE9DC","borderColor":"#DFD5C3","textPrimary":"#292018","textMuted":"#635547","accentBg":"#1D4E6B","accentText":"#FFFDF8","canvasBg":"#FFFDF8","gridColor":"#F1ECE0","axisColor":"#3E3125","axisHighlightColor":"#1D4E6B","axisTextColor":"#3E3125","h0Color":"#1D4E6B","h1Color":"#9F2B2B","alphaFill":"#B45309","betaFill":"#6B21A8","pValueFill":"#15803D","criticalColor":"#9F2B2B","xBarColor":"#292018","zCalloutBg":"rgba(255, 253, 248, 0.95)","zCalloutBorder":"#D2C5AE"},{"id":"nordic-frost","name":"9. Nordic Frost","isDark":false,"isExamMode":false,"appBg":"#F1F5F9","panelBg":"#FFFFFF","panelSubtleBg":"#E2E8F0","borderColor":"#CBD5E1","textPrimary":"#0F172A","textMuted":"#475569","accentBg":"#0369A1","accentText":"#FFFFFF","canvasBg":"#F8FAFC","gridColor":"#E2E8F0","axisColor":"#334155","axisHighlightColor":"#0369A1","axisTextColor":"#334155","h0Color":"#0369A1","h1Color":"#E11D48","alphaFill":"#F43F5E","betaFill":"#4F46E5","pValueFill":"#0D9488","criticalColor":"#E11D48","xBarColor":"#0F172A","zCalloutBg":"rgba(248, 250, 252, 0.95)","zCalloutBorder":"#CBD5E1"},{"id":"solarized-lab","name":"10. Solarized Lab","isDark":false,"isExamMode":false,"appBg":"#FDF6E3","panelBg":"#EEE8D5","panelSubtleBg":"#E4DEC8","borderColor":"#D3CCB4","textPrimary":"#073642","textMuted":"#586E75","accentBg":"#268BD2","accentText":"#FDF6E3","canvasBg":"#FDF6E3","gridColor":"#EEE8D5","axisColor":"#073642","axisHighlightColor":"#268BD2","axisTextColor":"#073642","h0Color":"#268BD2","h1Color":"#CB4B16","alphaFill":"#DC322F","betaFill":"#6C71C4","pValueFill":"#2AA198","criticalColor":"#DC322F","xBarColor":"#073642","zCalloutBg":"rgba(253, 246, 227, 0.95)","zCalloutBorder":"#93A1A1"}];
+  const SCENARIOS = [{"id":"custom-default","name":"Default Exploration (μ₀ = 100, σ = 12, n = 36)","summary":"Standard balanced exploration with n = 36 and σ = 12 (sample SD = 2).","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":100,"sigma0":12,"n0":36,"mu1":104,"sigma1":12,"n1":36,"xBar":103.6,"alpha":0.05}},{"id":"bottling-plant","name":"Soft Drink Bottling Overfill (One-Sided \u003e)","summary":"Target mean 500 mL, σ = 6 mL, sample n = 36 yields x̄ = 501.8 mL. Test if mean \u003e 500 mL at α = 0.05.","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":500,"sigma0":6,"n0":36,"mu1":502.5,"sigma1":6,"n1":36,"xBar":501.8,"alpha":0.05}},{"id":"espresso-yield","name":"Espresso Machine Under-Extraction (One-Sided \u003c)","summary":"Nominal shot 30 mL, σ = 1.8 mL, sample n = 25 yields x̄ = 29.35 mL. Test if mean \u003c 30 mL at α = 0.05.","testType":"less","sigmaLocked":true,"nLocked":true,"params":{"mu0":30,"sigma0":1.8,"n0":25,"mu1":29.1,"sigma1":1.8,"n1":25,"xBar":29.35,"alpha":0.05}},{"id":"resistor-calibration","name":"Precision Resistor Calibration (Two-Sided ≠)","summary":"Nominal 100 Ω, σ = 2.4 Ω, sample n = 36 yields x̄ = 100.85 Ω. Test if μ ≠ 100 Ω at α = 0.01.","testType":"two-sided","sigmaLocked":true,"nLocked":true,"params":{"mu0":100,"sigma0":2.4,"n0":36,"mu1":101.2,"sigma1":2.4,"n1":36,"xBar":100.85,"alpha":0.01}},{"id":"battery-life","name":"Lithium Cell Longevity Upgrade (One-Sided \u003e)","summary":"Previous mean 12.0 h, σ = 1.4 h, sample n = 49 yields x̄ = 12.42 h. Test if μ \u003e 12.0 h at α = 0.05.","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":12,"sigma0":1.4,"n0":49,"mu1":12.55,"sigma1":1.4,"n1":49,"xBar":12.42,"alpha":0.05}},{"id":"cereal-packaging","name":"Cereal Box Net Weight Audit (One-Sided \u003c)","summary":"Label weight 750 g, σ = 12 g, sample n = 64 yields x̄ = 747.8 g. Test if μ \u003c 750 g at α = 0.025.","testType":"less","sigmaLocked":true,"nLocked":true,"params":{"mu0":750,"sigma0":12,"n0":64,"mu1":746,"sigma1":12,"n1":64,"xBar":747.8,"alpha":0.025}},{"id":"high-power-large-n","name":"Large Sample Power Comparison (n = 100, Two-Sided)","summary":"Demonstrates narrow sampling SD (σ̄ = 1) vs wide underlying population (σ = 10), yielding low β.","testType":"two-sided","sigmaLocked":true,"nLocked":true,"params":{"mu0":65,"sigma0":10,"n0":100,"mu1":68.2,"sigma1":10,"n1":100,"xBar":67.1,"alpha":0.05}},{"id":"low-power-small-n","name":"Small Sample High Type II Error (n = 9, One-Sided \u003e)","summary":"Small sample size (n = 9) causes wide curve overlap and a large Type II error probability β.","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":20,"sigma0":4.5,"n0":9,"mu1":22.2,"sigma1":4.5,"n1":9,"xBar":22.6,"alpha":0.05}}];
+  const DEFINITIONS = [{"term":"Population Mean","symbol":"μ","definition":"The true mean of the entire underlying population. In hypothesis testing, μ₀ represents the assumed population mean under the null hypothesis, while μ₁ represents a specific true mean under the alternate hypothesis.","formula":"X ~ N(μ, σ²)"},{"term":"Sample Mean","symbol":"x̄","definition":"The arithmetic mean calculated from an observed random sample of size n. For a normal population N(μ, σ²), the distribution of the sample mean X̄ is normal with mean μ and standard deviation σ̄ = σ / √n.","formula":"X̄ ~ N(μ, σ² / n),   σ̄ = σ / √n"},{"term":"Null Hypothesis","symbol":"H₀","definition":"The default claim or status-quo statement about the population mean (written H₀: μ = μ₀) that is assumed true unless sample evidence is strong enough to reject it.","formula":"H₀: μ = μ₀"},{"term":"Alternate Hypothesis","symbol":"H₁","definition":"The competing claim being tested against H₀. It can be one-sided greater (μ \u003e μ₀), one-sided less (μ \u003c μ₀), or two-sided (μ ≠ μ₀).","formula":"H₁: μ \u003e μ₀   |   H₁: μ \u003c μ₀   |   H₁: μ ≠ μ₀"},{"term":"Significance Level","symbol":"α","definition":"The maximum acceptable probability of rejecting H₀ when H₀ is actually true (the probability of a Type I error). Common VCE values are α = 0.05 (5%) and α = 0.01 (1%).","formula":"α = P(Reject H₀ | H₀ is true)"},{"term":"p-Value","symbol":"p","definition":"Assuming H₀ is true, the probability of obtaining a sample mean at least as extreme as the observed sample mean x̄ (in the direction specified by H₁; doubled for a two-sided test).","formula":"p = P(X̄ as or more extreme than x̄ | μ = μ₀)"},{"term":"Critical Value","symbol":"C","definition":"The boundary value(s) of the sample mean x̄ that separate the rejection region from the non-rejection region at significance level α. Two-sided tests have two critical values C₁ and C₂.","formula":"C = μ₀ ± z · (σ₀ / √n₀)"},{"term":"Type I Error","symbol":"α","definition":"Rejecting the null hypothesis H₀ when H₀ is in fact true (a false positive). The probability of committing a Type I error equals the significance level α.","formula":"P(Type I Error) = α"},{"term":"Type II Error","symbol":"β","definition":"Failing to reject the null hypothesis H₀ when the alternate hypothesis H₁ (with true mean μ₁) is actually true (a false negative). Statistical power equals 1 − β.","formula":"β = P(Do not reject H₀ | μ = μ₁)"}];
+  const STEPS = [{"step":"1. State the Hypotheses","detail":"Define the population parameter μ, state H₀: μ = μ₀, and state H₁ (μ \u003e μ₀, μ \u003c μ₀, or μ ≠ μ₀) along with the significance level α."},{"step":"2. Identify the Sampling Distribution under H₀","detail":"Compute the standard deviation of the sample mean σ̄₀ = σ₀ / √n₀ so that X̄ ~ N(μ₀, σ̄₀²)."},{"step":"3. Calculate the p-Value (or Critical Value C)","detail":"Find Z₀ = (x̄ − μ₀) / σ̄₀ and compute the tail probability p under H₀, or compare x̄ directly against the critical value(s) C."},{"step":"4. Make the Decision","detail":"If p \u003c α (equivalently, if x̄ falls inside the critical rejection region), reject H₀. Otherwise, if p ≥ α, do not reject H₀."},{"step":"5. State Conclusion in Context","detail":"Conclude clearly in the context of the problem whether there is sufficient statistical evidence at the α level of significance to support H₁."}];
+  const INITIAL = {"testType":"greater","params":{"mu0":100,"sigma0":12,"n0":36,"mu1":104,"sigma1":12,"n1":36,"xBar":103.6,"alpha":0.05},"sigmaLocked":true,"nLocked":true,"themeId":"academic-azure","scenarioId":"custom-default","showAlpha":true,"showBeta":true,"showPValue":true,"showUnderlying":false,"showInflection":false,"showZValues":false,"showGrid":true,"gridIntensity":0.45,"shadingOpacity":0.3,"annotationScale":1.5,"defScale":1.5};
+
+  const state = {
+    testType: INITIAL.testType,
+    params: { ...INITIAL.params },
+    sigmaLocked: INITIAL.sigmaLocked,
+    nLocked: INITIAL.nLocked,
+    themeId: INITIAL.themeId,
+    scenarioId: INITIAL.scenarioId,
+    showAlpha: INITIAL.showAlpha,
+    showBeta: INITIAL.showBeta,
+    showPValue: INITIAL.showPValue,
+    showUnderlying: INITIAL.showUnderlying,
+    showInflection: INITIAL.showInflection,
+    showZValues: INITIAL.showZValues,
+    showGrid: INITIAL.showGrid ?? true,
+    gridIntensity: INITIAL.gridIntensity ?? 0.45,
+    shadingOpacity: INITIAL.shadingOpacity,
+    annotationScale: INITIAL.annotationScale ?? 1.5,
+    defScale: INITIAL.defScale ?? 1.5,
+    defFullscreen: false,
+    controlsVisible: true,
+    isFullscreen: false,
+    hoveredAxis: null,
+    bounds: { xMin: 90, xMax: 112, yMin: 0, yMax: 0.25 },
+    sliderBounds: { muMin: 80, muMax: 120, muStep: 0.1, sigmaMin: 0.1, sigmaMax: 30, sigmaStep: 0.1, nMin: 1, nMax: 200 }
+  };
+
+  const INV_SQRT_2PI = 1 / Math.sqrt(2 * Math.PI);
+  function stdNormalPdf(z) { return INV_SQRT_2PI * Math.exp(-0.5 * z * z); }
+  function normalPdf(x, mean, sd) { return sd <= 0 ? 0 : stdNormalPdf((x - mean) / sd) / sd; }
+  function erf(x) {
+    const sign = x < 0 ? -1 : 1, ax = Math.abs(x), t = 1 / (1 + 0.3275911 * ax);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-ax * ax);
+    return sign * y;
+  }
+  function normalCdf(x, mean = 0, sd = 1) {
+    return sd <= 0 ? (x < mean ? 0 : 1) : 0.5 * (1 + erf((x - mean) / (sd * Math.SQRT2)));
+  }
+  function invNormalCdf(p) {
+    if (p <= 0) return -Infinity; if (p >= 1) return Infinity; if (p === 0.5) return 0;
+    const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.3577518672690, -30.66479806614716, 2.506628277459239];
+    const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+    const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+    const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+    const pLow = 0.02425, pHigh = 1 - pLow;
+    let q, r;
+    if (p < pLow) {
+      q = Math.sqrt(-2 * Math.log(p));
+      return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+    }
+    if (p <= pHigh) {
+      q = p - 0.5; r = q * q;
+      return ((((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q) / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+    }
+    q = Math.sqrt(-2 * Math.log(1 - p));
+    return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  }
+  function formatNum(val, decimals = 4) {
+    if (!Number.isFinite(val)) return '—';
+    const abs = Math.abs(val);
+    if (abs !== 0 && (abs < 0.0001 || abs >= 1e6)) return val.toExponential(3);
+    return Number(val.toFixed(decimals)).toString();
+  }
+  function niceTicks(min, max, target = 8) {
+    const range = max - min;
+    if (range <= 0 || !Number.isFinite(range)) return [];
+    const rough = range / Math.max(2, target);
+    const pow10 = Math.pow(10, Math.floor(Math.log10(rough)));
+    const frac = rough / pow10;
+    const nice = frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 2.5 ? 2.5 : frac <= 5 ? 5 : 10;
+    const step = nice * pow10;
+    const start = Math.ceil(min / step) * step;
+    const out = [];
+    for (let v = start; v <= max + step * 1e-6; v += step) {
+      out.push(Math.abs(v) < step * 1e-9 ? 0 : Number(v.toPrecision(10)));
+      if (out.length > 50) break;
+    }
+    return out;
+  }
+  function computeStats(p, testType) {
+    const se0 = Math.max(1e-6, p.sigma0) / Math.sqrt(Math.max(1, p.n0));
+    const se1 = Math.max(1e-6, p.sigma1) / Math.sqrt(Math.max(1, p.n1));
+    const alpha = Math.min(0.4999, Math.max(0.0001, p.alpha));
+    let criticalLow = null, criticalHigh = null, beta = 0, pValue = 0;
+    if (testType === 'greater') {
+      criticalHigh = p.mu0 + invNormalCdf(1 - alpha) * se0;
+      beta = normalCdf(criticalHigh, p.mu1, se1);
+      pValue = 1 - normalCdf(p.xBar, p.mu0, se0);
+    } else if (testType === 'less') {
+      criticalLow = p.mu0 - invNormalCdf(1 - alpha) * se0;
+      beta = 1 - normalCdf(criticalLow, p.mu1, se1);
+      pValue = normalCdf(p.xBar, p.mu0, se0);
+    } else {
+      const zc = invNormalCdf(1 - alpha / 2);
+      criticalLow = p.mu0 - zc * se0;
+      criticalHigh = p.mu0 + zc * se0;
+      beta = normalCdf(criticalHigh, p.mu1, se1) - normalCdf(criticalLow, p.mu1, se1);
+      pValue = 2 * (1 - normalCdf(p.mu0 + Math.abs(p.xBar - p.mu0), p.mu0, se0));
+    }
+    beta = Math.min(1, Math.max(0, beta));
+    pValue = Math.min(1, Math.max(0, pValue));
+    return {
+      se0, se1, criticalLow, criticalHigh, beta, power: 1 - beta, pValue,
+      z0: (p.xBar - p.mu0) / se0,
+      z1: (p.xBar - p.mu1) / se1,
+      rejectH0: pValue <= alpha
+    };
+  }
+  function computeAutoBounds(p, stats, showUnderlying) {
+    const sp0 = showUnderlying ? Math.max(stats.se0 * 4, p.sigma0 * 2.6) : stats.se0 * 4.2;
+    const sp1 = showUnderlying ? Math.max(stats.se1 * 4, p.sigma1 * 2.6) : stats.se1 * 4.2;
+    const mins = [p.mu0 - sp0, p.mu1 - sp1, p.xBar - stats.se0 * 0.8];
+    const maxs = [p.mu0 + sp0, p.mu1 + sp1, p.xBar + stats.se0 * 0.8];
+    if (stats.criticalLow !== null) mins.push(stats.criticalLow - stats.se0 * 0.8);
+    if (stats.criticalHigh !== null) maxs.push(stats.criticalHigh + stats.se0 * 0.8);
+    const rMin = Math.min(...mins), rMax = Math.max(...maxs), pad = (rMax - rMin) * 0.06;
+    const peak = Math.max(normalPdf(p.mu0, p.mu0, stats.se0), normalPdf(p.mu1, p.mu1, stats.se1), 1e-6);
+    return { xMin: rMin - pad, xMax: rMax + pad, yMin: 0, yMax: peak * 1.22 };
+  }
+  function deriveSliderBounds(p) {
+    const maxS = Math.max(p.sigma0, p.sigma1, 1);
+    const span = Math.max(maxS * 2.5, Math.abs(p.mu1 - p.mu0) * 1.8, Math.abs(p.xBar - p.mu0) * 1.8, 10);
+    const rawStep = span / 250;
+    const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const norm = rawStep / mag;
+    const niceNorm = norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10;
+    const muStep = Math.max(0.01, Number((niceNorm * mag).toPrecision(2)));
+    const sigmaMax = Math.max(30, Math.ceil(maxS * 2.5));
+    return {
+      muMin: Number((p.mu0 - span).toFixed(4)),
+      muMax: Number((p.mu0 + span).toFixed(4)),
+      muStep,
+      sigmaMin: 0.1,
+      sigmaMax,
+      sigmaStep: sigmaMax > 50 ? 0.5 : 0.1,
+      nMin: 1,
+      nMax: Math.max(200, p.n0, p.n1)
+    };
+  }
+
+  function getTheme() { return THEMES.find(t => t.id === state.themeId) || THEMES[0]; }
+  function getPlotMetrics(w, h, scale, bounds) {
+    const padLeft = Math.round(48 + 18 * scale), padRight = Math.round(18 + 10 * scale), padTop = Math.round(20 + 12 * scale), padBottom = Math.round(52 + 32 * scale);
+    const plotW = Math.max(40, w - padLeft - padRight), plotH = Math.max(40, h - padTop - padBottom);
+    const yRange = bounds.yMax - bounds.yMin || 1;
+    const zeroY = padTop + plotH - ((0 - bounds.yMin) / yRange) * plotH;
+    return { padLeft, padRight, padTop, padBottom, plotW, plotH, xAxisY: Math.min(padTop + plotH, Math.max(padTop, zeroY)), yAxisX: padLeft };
+  }
+
+  function createHatch(ctx, color, opacity, angle, spacing) {
+    const sz = 24, c = document.createElement('canvas'); c.width = sz; c.height = sz;
+    const x = c.getContext('2d');
+    x.globalAlpha = Math.min(1, Math.max(0.12, opacity));
+    x.strokeStyle = color; x.lineWidth = 1.6;
+    x.translate(sz/2, sz/2); x.rotate(angle * Math.PI / 180);
+    for (let i = -sz*2; i <= sz*2; i += spacing) { x.beginPath(); x.moveTo(i, -sz*2); x.lineTo(i, sz*2); x.stroke(); }
+    return ctx.createPattern(c, 'repeat');
+  }
+
+  function renderGraph() {
+    const canvas = document.getElementById('graphCanvas');
+    const wrap = document.getElementById('canvasWrap');
+    if (!canvas || !wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    const w = Math.max(300, Math.floor(rect.width)), h = Math.max(320, Math.floor(rect.height));
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const theme = getTheme(), p = state.params, stats = computeStats(p, state.testType), bounds = state.bounds;
+    const m = getPlotMetrics(w, h, state.annotationScale, bounds);
+    const xRange = bounds.xMax - bounds.xMin || 1, yRange = bounds.yMax - bounds.yMin || 1;
+    const xToPx = x => m.padLeft + ((x - bounds.xMin) / xRange) * m.plotW;
+    const yToPx = y => m.padTop + m.plotH - ((y - bounds.yMin) / yRange) * m.plotH;
+
+    ctx.fillStyle = theme.canvasBg; ctx.fillRect(0, 0, w, h);
+    const xTicks = niceTicks(bounds.xMin, bounds.xMax, Math.max(5, Math.floor(m.plotW / 90)));
+    const yTicks = niceTicks(bounds.yMin, bounds.yMax, Math.max(4, Math.floor(m.plotH / 65)));
+
+    ctx.save(); ctx.beginPath(); ctx.rect(m.padLeft, m.padTop, m.plotW, m.plotH); ctx.clip();
+    if (state.showGrid) {
+      const majorAlpha = Math.min(0.8, Math.max(0.03, state.gridIntensity * 0.55));
+      const minorAlpha = majorAlpha * 0.38;
+      if (xTicks.length >= 2) {
+        const dxTick = xTicks[1] - xTicks[0];
+        ctx.strokeStyle = theme.axisColor; ctx.globalAlpha = minorAlpha; ctx.lineWidth = 0.75;
+        for (let v = xTicks[0] - dxTick * 0.5; v <= bounds.xMax; v += dxTick) {
+          if (v < bounds.xMin) continue;
+          const px = Math.round(xToPx(v)) + 0.5;
+          ctx.beginPath(); ctx.moveTo(px, m.padTop); ctx.lineTo(px, m.padTop + m.plotH); ctx.stroke();
+        }
+      }
+      if (yTicks.length >= 2) {
+        const dyTick = yTicks[1] - yTicks[0];
+        ctx.strokeStyle = theme.axisColor; ctx.globalAlpha = minorAlpha; ctx.lineWidth = 0.75;
+        for (let v = yTicks[0] - dyTick * 0.5; v <= bounds.yMax; v += dyTick) {
+          if (v < bounds.yMin) continue;
+          const py = Math.round(yToPx(v)) + 0.5;
+          ctx.beginPath(); ctx.moveTo(m.padLeft, py); ctx.lineTo(m.padLeft + m.plotW, py); ctx.stroke();
+        }
+      }
+      ctx.strokeStyle = theme.axisColor; ctx.globalAlpha = majorAlpha; ctx.lineWidth = 1;
+      xTicks.forEach(tx => { const px = Math.round(xToPx(tx)) + 0.5; ctx.beginPath(); ctx.moveTo(px, m.padTop); ctx.lineTo(px, m.padTop + m.plotH); ctx.stroke(); });
+      yTicks.forEach(ty => { const py = Math.round(yToPx(ty)) + 0.5; ctx.beginPath(); ctx.moveTo(m.padLeft, py); ctx.lineTo(m.padLeft + m.plotW, py); ctx.stroke(); });
+      ctx.globalAlpha = 1;
+    }
+
+    const fillInterval = (sX, eX, mean, sd, style, alpha, border) => {
+      if (eX <= sX) return;
+      const steps = 160, dx = (eX - sX) / steps, baseY = yToPx(0);
+      ctx.save(); ctx.beginPath(); ctx.moveTo(xToPx(sX), baseY);
+      for (let i = 0; i <= steps; i++) { const x = sX + i * dx; ctx.lineTo(xToPx(x), yToPx(normalPdf(x, mean, sd))); }
+      ctx.lineTo(xToPx(eX), baseY); ctx.closePath();
+      ctx.globalAlpha = alpha; ctx.fillStyle = style; ctx.fill();
+      if (border) { ctx.globalAlpha = Math.min(1, alpha + 0.25); ctx.strokeStyle = border; ctx.lineWidth = 1.25; ctx.stroke(); }
+      ctx.restore();
+    };
+
+    const aPat = theme.isExamMode ? (createHatch(ctx, theme.alphaFill, state.shadingOpacity + 0.2, 45, 7) || theme.alphaFill) : theme.alphaFill;
+    const bPat = theme.isExamMode ? (createHatch(ctx, theme.betaFill, state.shadingOpacity + 0.15, -45, 7) || theme.betaFill) : theme.betaFill;
+    const pPat = theme.isExamMode ? (createHatch(ctx, theme.pValueFill, state.shadingOpacity + 0.15, 0, 6) || theme.pValueFill) : theme.pValueFill;
+    const effOp = theme.isExamMode ? Math.min(0.85, state.shadingOpacity + 0.25) : state.shadingOpacity;
+
+    if (state.showBeta) {
+      if (state.testType === 'greater' && stats.criticalHigh !== null) fillInterval(bounds.xMin, Math.min(bounds.xMax, stats.criticalHigh), p.mu1, stats.se1, bPat, effOp, theme.isExamMode ? theme.h1Color : null);
+      else if (state.testType === 'less' && stats.criticalLow !== null) fillInterval(Math.max(bounds.xMin, stats.criticalLow), bounds.xMax, p.mu1, stats.se1, bPat, effOp, theme.isExamMode ? theme.h1Color : null);
+      else if (state.testType === 'two-sided' && stats.criticalLow !== null && stats.criticalHigh !== null) fillInterval(Math.max(bounds.xMin, stats.criticalLow), Math.min(bounds.xMax, stats.criticalHigh), p.mu1, stats.se1, bPat, effOp, theme.isExamMode ? theme.h1Color : null);
+    }
+    if (state.showAlpha) {
+      if (state.testType === 'greater' && stats.criticalHigh !== null) fillInterval(Math.max(bounds.xMin, stats.criticalHigh), bounds.xMax, p.mu0, stats.se0, aPat, effOp);
+      else if (state.testType === 'less' && stats.criticalLow !== null) fillInterval(bounds.xMin, Math.min(bounds.xMax, stats.criticalLow), p.mu0, stats.se0, aPat, effOp);
+      else if (state.testType === 'two-sided' && stats.criticalLow !== null && stats.criticalHigh !== null) {
+        fillInterval(bounds.xMin, Math.min(bounds.xMax, stats.criticalLow), p.mu0, stats.se0, aPat, effOp);
+        fillInterval(Math.max(bounds.xMin, stats.criticalHigh), bounds.xMax, p.mu0, stats.se0, aPat, effOp);
+      }
+    }
+    if (state.showPValue) {
+      if (state.testType === 'greater') fillInterval(Math.max(bounds.xMin, p.xBar), bounds.xMax, p.mu0, stats.se0, pPat, effOp, theme.pValueFill);
+      else if (state.testType === 'less') fillInterval(bounds.xMin, Math.min(bounds.xMax, p.xBar), p.mu0, stats.se0, pPat, effOp, theme.pValueFill);
+      else {
+        const d = Math.abs(p.xBar - p.mu0);
+        if (d > 1e-9) {
+          fillInterval(bounds.xMin, Math.min(bounds.xMax, p.mu0 - d), p.mu0, stats.se0, pPat, effOp, theme.pValueFill);
+          fillInterval(Math.max(bounds.xMin, p.mu0 + d), bounds.xMax, p.mu0, stats.se0, pPat, effOp, theme.pValueFill);
+        } else fillInterval(bounds.xMin, bounds.xMax, p.mu0, stats.se0, pPat, effOp, theme.pValueFill);
+      }
+    }
+
+    const drawCurve = (mean, sd, color, lw, dash, alpha) => {
+      const steps = 360, dx = (bounds.xMax - bounds.xMin) / steps;
+      ctx.save(); ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const x = bounds.xMin + i * dx;
+        const px = xToPx(x), py = yToPx(normalPdf(x, mean, sd));
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.globalAlpha = alpha; ctx.setLineDash(dash); ctx.stroke(); ctx.restore();
+    };
+
+    if (state.showUnderlying) {
+      drawCurve(p.mu0, p.sigma0, theme.h0Color, 1.8, [6, 5], 0.65);
+      drawCurve(p.mu1, p.sigma1, theme.h1Color, 1.8, [3, 4], 0.65);
+    }
+    drawCurve(p.mu0, stats.se0, theme.h0Color, 2.7, [], 1);
+    drawCurve(p.mu1, stats.se1, theme.h1Color, 2.7, theme.isExamMode ? [10, 4] : [], 1);
+
+    const drawCenter = (mean, sd, color) => {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.85; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(xToPx(mean), yToPx(0)); ctx.lineTo(xToPx(mean), yToPx(normalPdf(mean, mean, sd))); ctx.stroke(); ctx.restore();
+    };
+    drawCenter(p.mu0, stats.se0, theme.h0Color);
+    drawCenter(p.mu1, stats.se1, theme.h1Color);
+
+    const baseFont = 11.5 * state.annotationScale;
+    if (state.showInflection) {
+      const drawInf = (mean, sd, color, sym, side) => {
+        const yInf = normalPdf(mean + sd, mean, sd), py = yToPx(yInf);
+        const pxC = xToPx(mean), pxL = xToPx(mean - sd), pxR = xToPx(mean + sd), pxT = side === 'left' ? pxL : pxR;
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(pxC, py); ctx.lineTo(pxT, py); ctx.stroke();
+        ctx.fillStyle = color;
+        [pxL, pxR].forEach(pt => { ctx.beginPath(); ctx.arc(pt, py, 4 * Math.sqrt(state.annotationScale), 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = theme.canvasBg; ctx.lineWidth = 1.5; ctx.stroke(); });
+        const midX = (pxC + pxT) / 2, txt = sym + ' = ' + formatNum(sd, 3);
+        ctx.font = '600 ' + Math.round(baseFont) + 'px "IBM Plex Mono", monospace';
+        const tw = ctx.measureText(txt).width + 10, th = baseFont + 6, ly = py - 8 * state.annotationScale;
+        ctx.fillStyle = theme.zCalloutBg; ctx.fillRect(midX - tw/2, ly - th + 4, tw, th);
+        ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(txt, midX, ly);
+        ctx.restore();
+      };
+      drawInf(p.mu0, stats.se0, theme.h0Color, 'σ̄₀', p.mu1 >= p.mu0 ? 'left' : 'right');
+      drawInf(p.mu1, stats.se1, theme.h1Color, 'σ̄₁', p.mu1 >= p.mu0 ? 'right' : 'left');
+    }
+
+    const drawThresh = (val, color, dash, lw) => {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash);
+      ctx.beginPath(); ctx.moveTo(xToPx(val), m.padTop); ctx.lineTo(xToPx(val), yToPx(0)); ctx.stroke(); ctx.restore();
+    };
+    if (stats.criticalLow !== null) drawThresh(stats.criticalLow, theme.criticalColor, [7, 4], 1.9);
+    if (stats.criticalHigh !== null) drawThresh(stats.criticalHigh, theme.criticalColor, [7, 4], 1.9);
+    drawThresh(p.xBar, theme.xBarColor, [2, 3], 2.1);
+    if (state.testType === 'two-sided' && Math.abs(p.xBar - p.mu0) > 1e-6) drawThresh(2 * p.mu0 - p.xBar, theme.pValueFill, [2, 5], 1.2);
+    ctx.restore();
+
+    // Axes
+    ctx.save();
+    if (state.hoveredAxis === 'x') { ctx.fillStyle = theme.axisHighlightColor; ctx.globalAlpha = 0.12; ctx.fillRect(m.padLeft, m.xAxisY - 7, m.plotW, 14); ctx.globalAlpha = 1; }
+    if (state.hoveredAxis === 'y') { ctx.fillStyle = theme.axisHighlightColor; ctx.globalAlpha = 0.12; ctx.fillRect(m.yAxisX - 7, m.padTop, 14, m.plotH); ctx.globalAlpha = 1; }
+    ctx.strokeStyle = state.hoveredAxis === 'x' ? theme.axisHighlightColor : theme.axisColor; ctx.lineWidth = state.hoveredAxis === 'x' ? 2.8 : 1.5;
+    ctx.beginPath(); ctx.moveTo(m.padLeft, m.xAxisY); ctx.lineTo(m.padLeft + m.plotW, m.xAxisY); ctx.stroke();
+    ctx.strokeStyle = state.hoveredAxis === 'y' ? theme.axisHighlightColor : theme.axisColor; ctx.lineWidth = state.hoveredAxis === 'y' ? 2.8 : 1.5;
+    ctx.beginPath(); ctx.moveTo(m.yAxisX, m.padTop); ctx.lineTo(m.yAxisX, m.padTop + m.plotH); ctx.stroke();
+
+    const tickFont = Math.round(10.5 * Math.min(1.8, state.annotationScale));
+    ctx.font = '500 ' + tickFont + 'px "IBM Plex Mono", monospace';
+    ctx.fillStyle = theme.axisTextColor; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    xTicks.forEach(tx => {
+      const px = xToPx(tx); if (px < m.padLeft + 8 || px > m.padLeft + m.plotW - 8) return;
+      ctx.strokeStyle = state.hoveredAxis === 'x' ? theme.axisHighlightColor : theme.axisColor; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(px, m.xAxisY); ctx.lineTo(px, m.xAxisY + 5); ctx.stroke();
+      ctx.fillText(formatNum(tx, 3), px, m.xAxisY + 7);
+    });
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    yTicks.forEach(ty => {
+      if (ty < bounds.yMin || ty > bounds.yMax) return;
+      const py = yToPx(ty); if (py < m.padTop + 6 || py > m.padTop + m.plotH - 6) return;
+      ctx.strokeStyle = state.hoveredAxis === 'y' ? theme.axisHighlightColor : theme.axisColor; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(m.yAxisX - 5, py); ctx.lineTo(m.yAxisX, py); ctx.stroke();
+      ctx.fillText(formatNum(ty, 3), m.yAxisX - 8, py);
+    });
+
+    ctx.save(); ctx.translate(15, m.padTop + m.plotH / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '600 ' + Math.round(11 * Math.min(1.6, state.annotationScale)) + 'px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = state.hoveredAxis === 'y' ? theme.axisHighlightColor : theme.textMuted;
+    ctx.fillText('Probability Density f(x)', 0, 0); ctx.restore();
+
+    const markers = [
+      { x: p.mu0, label: 'μ₀=' + formatNum(p.mu0, 3), color: theme.h0Color },
+      { x: p.mu1, label: 'μ₁=' + formatNum(p.mu1, 3), color: theme.h1Color },
+      { x: p.xBar, label: 'x̄=' + formatNum(p.xBar, 3), color: theme.xBarColor }
+    ];
+    if (stats.criticalLow !== null) markers.push({ x: stats.criticalLow, label: (state.testType === 'two-sided' ? 'C₁=' : 'C=') + formatNum(stats.criticalLow, 3), color: theme.criticalColor });
+    if (stats.criticalHigh !== null) markers.push({ x: stats.criticalHigh, label: (state.testType === 'two-sided' ? 'C₂=' : 'C=') + formatNum(stats.criticalHigh, 3), color: theme.criticalColor });
+
+    const mFont = Math.round(11 * state.annotationScale);
+    ctx.font = '600 ' + mFont + 'px "IBM Plex Mono", monospace';
+    const placed = [], tierBase = tickFont + 13, tierH = mFont + 8;
+    markers.filter(mk => mk.x >= bounds.xMin && mk.x <= bounds.xMax).sort((a,b) => a.x - b.x).forEach(mk => {
+      const px = xToPx(mk.x), tw = ctx.measureText(mk.label).width + 10, left = px - tw/2, right = px + tw/2;
+      let tier = 0;
+      while (placed.some(b => b.tier === tier && !(right + 4 < b.left || left - 4 > b.right)) && tier < 3) tier++;
+      placed.push({ left, right, tier });
+      ctx.fillStyle = mk.color; ctx.beginPath(); ctx.moveTo(px, m.xAxisY); ctx.lineTo(px - 4.5, m.xAxisY - 6); ctx.lineTo(px + 4.5, m.xAxisY - 6); ctx.closePath(); ctx.fill();
+      const ly = Math.min(h - mFont - 4, m.xAxisY + tierBase + tier * tierH);
+      ctx.strokeStyle = mk.color; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, m.xAxisY); ctx.lineTo(px, ly - 2); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillStyle = theme.zCalloutBg; ctx.fillRect(left, ly - 1, tw, mFont + 4);
+      ctx.strokeStyle = mk.color; ctx.lineWidth = 1; ctx.strokeRect(left, ly - 1, tw, mFont + 4);
+      ctx.fillStyle = mk.color; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(mk.label, px, ly + 1);
+    });
+
+    ctx.font = '700 ' + Math.round(12 * state.annotationScale) + 'px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    const pk0 = yToPx(normalPdf(p.mu0, p.mu0, stats.se0));
+    if (p.mu0 >= bounds.xMin && p.mu0 <= bounds.xMax && pk0 > m.padTop + 14) { ctx.fillStyle = theme.h0Color; ctx.fillText('H₀', xToPx(p.mu0), pk0 - 6); }
+    const pk1 = yToPx(normalPdf(p.mu1, p.mu1, stats.se1));
+    if (p.mu1 >= bounds.xMin && p.mu1 <= bounds.xMax && pk1 > m.padTop + 14) { ctx.fillStyle = theme.h1Color; ctx.fillText('H₁', xToPx(p.mu1), pk1 - 6); }
+
+    if (state.showZValues) {
+      const zFont = Math.round(12 * state.annotationScale), pb = Math.round(10 * state.annotationScale);
+      const l1 = 'Z₀ = (x̄ − μ₀) / σ̄₀ = ' + formatNum(stats.z0, 4);
+      const l2 = 'Z₁ = (x̄ − μ₁) / σ̄₁ = ' + formatNum(stats.z1, 4);
+      ctx.font = '600 ' + zFont + 'px "IBM Plex Mono", monospace';
+      const wb = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + pb * 2, lh = zFont * 1.45, hb = pb * 2 + lh * 2;
+      const bx = m.padLeft + m.plotW - wb - 12, by = m.padTop + 10;
+      ctx.fillStyle = theme.zCalloutBg; ctx.strokeStyle = theme.zCalloutBorder; ctx.lineWidth = 1;
+      ctx.fillRect(bx, by, wb, hb); ctx.strokeRect(bx, by, wb, hb);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillStyle = theme.h0Color; ctx.fillText(l1, bx + pb, by + pb);
+      ctx.fillStyle = theme.h1Color; ctx.fillText(l2, bx + pb, by + pb + lh);
+    }
+    if (state.hoveredAxis) {
+      const ht = state.hoveredAxis === 'x' ? 'Drag horizontally to rescale x-axis' : 'Drag vertically to rescale y-axis';
+      ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+      const hw = ctx.measureText(ht).width + 16, hx = m.padLeft + 12, hy = m.padTop + 10;
+      ctx.fillStyle = theme.zCalloutBg; ctx.strokeStyle = theme.axisHighlightColor; ctx.lineWidth = 1;
+      ctx.fillRect(hx, hy, hw, 24); ctx.strokeRect(hx, hy, hw, 24);
+      ctx.fillStyle = theme.axisHighlightColor; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(ht, hx + 8, hy + 12);
+    }
+    ctx.restore();
+  }
+
+  function applyThemeStyles() {
+    const t = getTheme();
+    const app = document.getElementById('app');
+    app.style.backgroundColor = t.appBg; app.style.color = t.textPrimary;
+    const header = document.getElementById('topHeader');
+    header.style.backgroundColor = t.panelBg; header.style.borderColor = t.borderColor;
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      const isTest = btn.getAttribute('data-test');
+      const active = isTest && isTest === state.testType;
+      btn.style.color = active ? t.accentBg : t.textMuted;
+      btn.style.borderBottomColor = active ? t.accentBg : 'transparent';
+    });
+    const dl = document.getElementById('btnDownloadHtml');
+    dl.style.backgroundColor = t.accentBg; dl.style.color = t.accentText;
+
+    const tb = document.getElementById('workspaceToolbar');
+    tb.style.backgroundColor = t.panelBg; tb.style.borderColor = t.borderColor;
+    document.querySelectorAll('.select-input').forEach(el => {
+      el.style.backgroundColor = t.panelSubtleBg; el.style.borderColor = t.borderColor; el.style.color = t.textPrimary;
+    });
+    const setTool = (id, active) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.backgroundColor = active ? t.accentBg : 'transparent';
+      el.style.color = active ? t.accentText : t.textPrimary;
+      el.style.borderColor = active ? t.accentBg : t.borderColor;
+    };
+    setTool('btnUnderlying', state.showUnderlying);
+    setTool('btnInflection', state.showInflection);
+    setTool('btnZValues', state.showZValues);
+    setTool('btnAutoScale', false);
+    setTool('btnToggleControls', !state.controlsVisible);
+    setTool('btnFullscreen', state.isFullscreen);
+
+    const hb = document.getElementById('hintBar');
+    hb.style.backgroundColor = t.panelSubtleBg; hb.style.borderColor = t.borderColor; hb.style.color = t.textMuted;
+    document.getElementById('legendLine').innerHTML =
+      '<span style="color:' + t.h0Color + '">&#9473; H₀</span> &nbsp; ' +
+      '<span style="color:' + t.h1Color + '">&#9473; H₁</span> &nbsp; ' +
+      '<span style="color:' + t.criticalColor + '">&#9476; C</span> &nbsp; ' +
+      '<span style="color:' + t.xBarColor + '">&#9478; x̄</span>';
+
+    const sb = document.getElementById('sidebar');
+    sb.style.backgroundColor = t.panelBg; sb.style.borderColor = t.borderColor; sb.style.color = t.textPrimary;
+    sb.classList.toggle('hidden', !state.controlsVisible);
+
+    const mc = document.getElementById('modalCard'), mh = document.getElementById('modalHead');
+    mc.style.backgroundColor = t.panelBg; mc.style.borderColor = t.borderColor; mc.style.color = t.textPrimary;
+    mh.style.borderColor = t.borderColor;
+    const cm = document.getElementById('btnCloseModal');
+    cm.style.borderColor = t.borderColor; cm.style.color = t.textPrimary;
+    const dfBtn = document.getElementById('btnDefFullscreen');
+    dfBtn.textContent = state.defFullscreen ? 'Restore' : 'Full Screen';
+    dfBtn.style.backgroundColor = state.defFullscreen ? t.accentBg : 'transparent';
+    dfBtn.style.color = state.defFullscreen ? t.accentText : t.textPrimary;
+    dfBtn.style.borderColor = state.defFullscreen ? t.accentBg : t.borderColor;
+    const ds = document.getElementById('defScaleSlider');
+    const pct = ((state.defScale - 1) / 2) * 100;
+    ds.value = state.defScale;
+    ds.style.background = 'linear-gradient(to right, ' + t.accentBg + ' 0%, ' + t.accentBg + ' ' + pct + '%, ' + t.borderColor + ' ' + pct + '%, ' + t.borderColor + ' 100%)';
+    ds.style.setProperty('--thumb-color', t.accentBg);
+    document.getElementById('defScaleReadout').textContent = state.defScale.toFixed(1) + '×';
+  }
+
+  function renderMetrics() {
+    const t = getTheme(), p = state.params, s = computeStats(p, state.testType);
+    const h1 = state.testType === 'greater' ? 'μ > ' + formatNum(p.mu0,3) : state.testType === 'less' ? 'μ < ' + formatNum(p.mu0,3) : 'μ ≠ ' + formatNum(p.mu0,3);
+    const crit = state.testType === 'two-sided' ? 'C₁ = ' + formatNum(s.criticalLow,4) + ', C₂ = ' + formatNum(s.criticalHigh,4) : 'C = ' + formatNum(state.testType === 'greater' ? s.criticalHigh : s.criticalLow, 4);
+    const strip = document.getElementById('metricsStrip');
+    strip.style.backgroundColor = t.panelBg; strip.style.borderColor = t.borderColor; strip.style.color = t.textPrimary;
+    strip.style.fontSize = Math.round(12 * state.annotationScale) + 'px';
+    strip.style.lineHeight = '1.35';
+    strip.innerHTML =
+      '<div class="metrics-items">' +
+        '<div><span style="color:' + t.textMuted + '">Hypotheses: </span><span class="font-mono-tabular" style="font-weight:600;color:' + t.h0Color + '">H₀: μ = ' + formatNum(p.mu0,3) + '</span> vs <span class="font-mono-tabular" style="font-weight:600;color:' + t.h1Color + '">H₁: ' + h1 + '</span></div>' +
+        '<div><span style="color:' + t.textMuted + '">Critical: </span><span class="font-mono-tabular" style="font-weight:600;color:' + t.criticalColor + '">' + crit + '</span></div>' +
+        '<div><span style="color:' + t.textMuted + '">p-value: </span><span class="font-mono-tabular" style="font-weight:600;color:' + t.pValueFill + '">' + formatNum(s.pValue,5) + '</span></div>' +
+        '<div><span style="color:' + t.textMuted + '">α: </span><span class="font-mono-tabular" style="font-weight:600;color:' + t.alphaFill + '">' + formatNum(p.alpha,4) + '</span></div>' +
+        '<div><span style="color:' + t.textMuted + '">Type II (β): </span><span class="font-mono-tabular" style="font-weight:600;color:' + t.betaFill + '">' + formatNum(s.beta,5) + '</span></div>' +
+        '<div><span style="color:' + t.textMuted + '">Power (1−β): </span><span class="font-mono-tabular" style="font-weight:600">' + formatNum(s.power,5) + '</span></div>' +
+        (state.showZValues ? '<div><span style="color:' + t.textMuted + '">Z₀: </span><span class="font-mono-tabular" style="font-weight:600;color:' + t.h0Color + '">' + formatNum(s.z0,4) + '</span></div><div><span style="color:' + t.textMuted + '">Z₁: </span><span class="font-mono-tabular" style="font-weight:600;color:' + t.h1Color + '">' + formatNum(s.z1,4) + '</span></div>' : '') +
+      '</div>' +
+      '<div style="font-weight:600;white-space:nowrap;color:' + (s.rejectH0 ? t.criticalColor : t.pValueFill) + '">' + (s.rejectH0 ? '&#9888; Reject H₀ (p ≤ α)' : '&#10003; Do Not Reject H₀ (p > α)') + '</div>';
+  }
+
+  function updateParam(key, val) {
+    state.params[key] = val;
+    if (state.sigmaLocked && (key === 'sigma0' || key === 'sigma1')) { state.params.sigma0 = val; state.params.sigma1 = val; }
+    if (state.nLocked && (key === 'n0' || key === 'n1')) { state.params.n0 = val; state.params.n1 = val; }
+    syncSidebarValues();
+    renderMetrics();
+    renderGraph();
+  }
+
+  function syncSidebarValues() {
+    const t = getTheme(), sb = state.sliderBounds, p = state.params, s = computeStats(p, state.testType);
+    const updateRangeBg = (el, val, min, max, col) => {
+      const pct = ((val - min) / (max - min || 1)) * 100;
+      el.style.background = 'linear-gradient(to right, ' + col + ' 0%, ' + col + ' ' + pct + '%, ' + t.borderColor + ' ' + pct + '%, ' + t.borderColor + ' 100%)';
+      el.style.setProperty('--thumb-color', col);
+    };
+    const pairs = [
+      ['xBar', p.xBar, Math.min(sb.muMin, p.xBar), Math.max(sb.muMax, p.xBar), t.xBarColor],
+      ['alpha', p.alpha, 0.001, 0.25, t.criticalColor],
+      ['mu0', p.mu0, Math.min(sb.muMin, p.mu0), Math.max(sb.muMax, p.mu0), t.h0Color],
+      ['sigma0', p.sigma0, Math.min(sb.sigmaMin, p.sigma0), Math.max(sb.sigmaMax, p.sigma0), t.h0Color],
+      ['n0', p.n0, sb.nMin, Math.max(sb.nMax, p.n0), t.h0Color],
+      ['mu1', p.mu1, Math.min(sb.muMin, p.mu1), Math.max(sb.muMax, p.mu1), t.h1Color],
+      ['sigma1', p.sigma1, Math.min(sb.sigmaMin, p.sigma1), Math.max(sb.sigmaMax, p.sigma1), t.h1Color],
+      ['n1', p.n1, sb.nMin, Math.max(sb.nMax, p.n1), t.h1Color]
+    ];
+    pairs.forEach(([k, val, mn, mx, col]) => {
+      const r = document.getElementById('range_' + k), n = document.getElementById('num_' + k);
+      if (r) { r.min = mn; r.max = mx; r.value = val; updateRangeBg(r, val, mn, mx, col); }
+      if (n && document.activeElement !== n) { n.value = (k === 'n0' || k === 'n1') ? Math.round(val) : Number(val.toFixed(4)); }
+    });
+    const se0El = document.getElementById('se0Readout'), se1El = document.getElementById('se1Readout');
+    if (se0El) se0El.textContent = 'σ̄₀ = ' + formatNum(s.se0, 4);
+    if (se1El) se1El.textContent = 'σ̄₁ = ' + formatNum(s.se1, 4);
+  }
+
+  function buildSidebar() {
+    const t = getTheme(), sb = state.sliderBounds, p = state.params, s = computeStats(p, state.testType);
+    const makeSwitch = (id, label, checked, color) =>
+      '<button type="button" class="switch-btn" id="' + id + '" style="border-color:' + (checked ? color : t.borderColor) + ';background:' + (checked ? t.panelSubtleBg : 'transparent') + ';color:' + t.textPrimary + '">' +
+        '<span><span class="swatch" style="border-color:' + color + ';background:' + (checked ? color : 'transparent') + '"></span>' + label + '</span>' +
+        '<span class="font-mono-tabular" style="font-size:11px;color:' + (checked ? t.textPrimary : t.textMuted) + '">' + (checked ? 'ON' : 'OFF') + '</span>' +
+      '</button>';
+
+    const makeSlider = (key, labelHtml, val, min, max, step, isInt) =>
+      '<div class="slider-block">' +
+        '<div class="slider-top"><span>' + labelHtml + '</span><input type="number" class="num-input" id="num_' + key + '" value="' + (isInt ? Math.round(val) : Number(val.toFixed(4))) + '" step="' + step + '" ' + (isInt ? 'min="1"' : '') + ' style="background:' + t.panelSubtleBg + ';border-color:' + t.borderColor + ';color:' + t.textPrimary + '"></div>' +
+        '<input type="range" class="lab-slider" id="range_' + key + '" min="' + Math.min(min, val) + '" max="' + Math.max(max, val) + '" step="' + step + '" value="' + val + '">' +
+      '</div>';
+
+    document.getElementById('sidebar').innerHTML =
+      '<div>' +
+        '<div class="section-title" style="color:' + t.textMuted + '">Shaded Regions &amp; Annotations</div>' +
+        makeSwitch('swAlpha', 'Type I Error (α) Shading', state.showAlpha, t.alphaFill) +
+        makeSwitch('swBeta', 'Type II Error (β) Shading', state.showBeta, t.betaFill) +
+        makeSwitch('swPVal', 'p-Value Shading', state.showPValue, t.pValueFill) +
+        makeSwitch('swGrid', 'Background Grid', state.showGrid, t.axisColor) +
+        '<div class="slider-block" style="margin-top:10px"><div class="slider-top"><span>Grid Intensity</span><span class="font-mono-tabular" id="gridReadout">' + Math.round(state.gridIntensity*100) + '%</span></div><input type="range" class="lab-slider" id="rangeGrid" min="0.05" max="1" step="0.05" value="' + state.gridIntensity + '" ' + (!state.showGrid ? 'disabled style="opacity:0.4"' : '') + '></div>' +
+        '<div class="slider-block"><div class="slider-top"><span>Shading Translucency</span><span class="font-mono-tabular" id="opReadout">' + Math.round(state.shadingOpacity*100) + '%</span></div><input type="range" class="lab-slider" id="rangeOpacity" min="0.05" max="0.9" step="0.05" value="' + state.shadingOpacity + '"></div>' +
+        '<div class="slider-block"><div class="slider-top"><span>Annotation Magnification</span><span class="font-mono-tabular" id="magReadout">' + state.annotationScale.toFixed(1) + '×</span></div><input type="range" class="lab-slider" id="rangeMag" min="1" max="3" step="0.1" value="' + state.annotationScale + '"></div>' +
+      '</div>' +
+      '<hr class="divider" style="border-color:' + t.borderColor + '">' +
+      '<div>' +
+        '<div class="section-title" style="color:' + t.textMuted + '">Test Observation &amp; Significance</div>' +
+        makeSlider('xBar', 'Sample Mean (<span class="font-math">x̄</span>)', p.xBar, sb.muMin, sb.muMax, sb.muStep, false) +
+        makeSlider('alpha', 'Significance Level (<span class="font-math">α</span>)', p.alpha, 0.001, 0.25, 0.001, false) +
+      '</div>' +
+      '<hr class="divider" style="border-color:' + t.borderColor + '">' +
+      '<div>' +
+        '<div class="section-title" style="color:' + t.textMuted + '">Parameter Coupling Locks</div>' +
+        '<div class="lock-grid">' +
+          '<button type="button" class="lock-btn" id="btnSigmaLock" style="background:' + (state.sigmaLocked ? t.panelSubtleBg : 'transparent') + ';border-color:' + (state.sigmaLocked ? t.accentBg : t.borderColor) + ';color:' + t.textPrimary + '">' + (state.sigmaLocked ? 'σ₀ = σ₁ Locked' : 'σ₀, σ₁ Free') + '</button>' +
+          '<button type="button" class="lock-btn" id="btnNLock" style="background:' + (state.nLocked ? t.panelSubtleBg : 'transparent') + ';border-color:' + (state.nLocked ? t.accentBg : t.borderColor) + ';color:' + t.textPrimary + '">' + (state.nLocked ? 'n₀ = n₁ Locked' : 'n₀, n₁ Free') + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<hr class="divider" style="border-color:' + t.borderColor + '">' +
+      '<div>' +
+        '<div class="section-title" style="color:' + t.h0Color + '"><span>Null Hypothesis (H₀)</span><span class="font-mono-tabular" id="se0Readout" style="color:' + t.textMuted + '">σ̄₀ = ' + formatNum(s.se0, 4) + '</span></div>' +
+        makeSlider('mu0', 'Null Mean (<span class="font-math">μ₀</span>)', p.mu0, sb.muMin, sb.muMax, sb.muStep, false) +
+        makeSlider('sigma0', 'Population SD (<span class="font-math">σ₀</span>)', p.sigma0, sb.sigmaMin, sb.sigmaMax, sb.sigmaStep, false) +
+        makeSlider('n0', 'Sample Size (<span class="font-math">n₀</span>)', p.n0, sb.nMin, sb.nMax, 1, true) +
+      '</div>' +
+      '<hr class="divider" style="border-color:' + t.borderColor + '">' +
+      '<div>' +
+        '<div class="section-title" style="color:' + t.h1Color + '"><span>Alternate Hypothesis (H₁)</span><span class="font-mono-tabular" id="se1Readout" style="color:' + t.textMuted + '">σ̄₁ = ' + formatNum(s.se1, 4) + '</span></div>' +
+        makeSlider('mu1', 'Alternate Mean (<span class="font-math">μ₁</span>)', p.mu1, sb.muMin, sb.muMax, sb.muStep, false) +
+        makeSlider('sigma1', 'Population SD (<span class="font-math">σ₁</span>)' + (state.sigmaLocked ? ' &middot; synced' : ''), p.sigma1, sb.sigmaMin, sb.sigmaMax, sb.sigmaStep, false) +
+        makeSlider('n1', 'Sample Size (<span class="font-math">n₁</span>)' + (state.nLocked ? ' &middot; synced' : ''), p.n1, sb.nMin, sb.nMax, 1, true) +
+      '</div>';
+
+    document.getElementById('swAlpha').onclick = () => { state.showAlpha = !state.showAlpha; buildSidebar(); renderGraph(); };
+    document.getElementById('swBeta').onclick = () => { state.showBeta = !state.showBeta; buildSidebar(); renderGraph(); };
+    document.getElementById('swPVal').onclick = () => { state.showPValue = !state.showPValue; buildSidebar(); renderGraph(); };
+    document.getElementById('swGrid').onclick = () => { state.showGrid = !state.showGrid; buildSidebar(); renderGraph(); };
+    document.getElementById('btnSigmaLock').onclick = () => {
+      state.sigmaLocked = !state.sigmaLocked;
+      if (state.sigmaLocked) state.params.sigma1 = state.params.sigma0;
+      buildSidebar(); renderMetrics(); renderGraph();
+    };
+    document.getElementById('btnNLock').onclick = () => {
+      state.nLocked = !state.nLocked;
+      if (state.nLocked) state.params.n1 = state.params.n0;
+      buildSidebar(); renderMetrics(); renderGraph();
+    };
+
+    const rg = document.getElementById('rangeGrid'), ro = document.getElementById('rangeOpacity'), rm = document.getElementById('rangeMag');
+    const styleSimpleRange = (el, v, mn, mx) => {
+      const pct = ((v - mn) / (mx - mn)) * 100;
+      el.style.background = 'linear-gradient(to right, ' + t.accentBg + ' 0%, ' + t.accentBg + ' ' + pct + '%, ' + t.borderColor + ' ' + pct + '%, ' + t.borderColor + ' 100%)';
+      el.style.setProperty('--thumb-color', t.accentBg);
+    };
+    styleSimpleRange(rg, state.gridIntensity, 0.05, 1);
+    styleSimpleRange(ro, state.shadingOpacity, 0.05, 0.9);
+    styleSimpleRange(rm, state.annotationScale, 1, 3);
+    rg.oninput = e => { state.gridIntensity = parseFloat(e.target.value); document.getElementById('gridReadout').textContent = Math.round(state.gridIntensity*100) + '%'; styleSimpleRange(rg, state.gridIntensity, 0.05, 1); renderGraph(); };
+    ro.oninput = e => { state.shadingOpacity = parseFloat(e.target.value); document.getElementById('opReadout').textContent = Math.round(state.shadingOpacity*100) + '%'; styleSimpleRange(ro, state.shadingOpacity, 0.05, 0.9); renderGraph(); };
+    rm.oninput = e => { state.annotationScale = parseFloat(e.target.value); document.getElementById('magReadout').textContent = state.annotationScale.toFixed(1) + '×'; styleSimpleRange(rm, state.annotationScale, 1, 3); renderMetrics(); renderGraph(); };
+
+    ['xBar','alpha','mu0','sigma0','n0','mu1','sigma1','n1'].forEach(k => {
+      const r = document.getElementById('range_' + k), n = document.getElementById('num_' + k);
+      r.oninput = e => {
+        let v = parseFloat(e.target.value);
+        if (k === 'n0' || k === 'n1') v = Math.max(1, Math.round(v));
+        if (k === 'alpha') v = Math.min(0.499, Math.max(0.001, v));
+        if (k === 'sigma0' || k === 'sigma1') v = Math.max(0.05, v);
+        updateParam(k, v);
+      };
+      n.onchange = e => {
+        let v = parseFloat(e.target.value);
+        if (Number.isNaN(v)) return;
+        if (k === 'n0' || k === 'n1') v = Math.max(1, Math.round(v));
+        if (k === 'alpha') v = Math.min(0.499, Math.max(0.001, v));
+        if (k === 'sigma0' || k === 'sigma1') v = Math.max(0.05, v);
+        updateParam(k, v);
+      };
+    });
+    syncSidebarValues();
+  }
+
+  function renderModalBody() {
+    const t = getTheme();
+    const s = state.defScale;
+    const hSize = Math.round(16 * s), tSize = Math.round(14 * s), bSize = Math.round(13 * s), fSize = Math.round(12 * s);
+    const singleCol = !state.defFullscreen && s >= 1.9;
+    document.getElementById('modalBody').innerHTML =
+      '<div><div style="font-size:' + hSize + 'px;font-weight:600;margin-bottom:14px;color:' + t.accentBg + '">Key Terms &amp; Definitions</div><div class="def-grid' + (singleCol ? ' single-col' : '') + '">' +
+      DEFINITIONS.map(d => '<div class="def-card" style="background:' + t.panelSubtleBg + ';border-color:' + t.borderColor + '"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px"><strong style="font-size:' + tSize + 'px;line-height:1.35">' + d.term + '</strong><span class="font-math" style="color:' + t.accentBg + ';font-weight:600;font-size:' + tSize + 'px">' + d.symbol + '</span></div><div style="font-size:' + bSize + 'px;line-height:1.6;color:' + t.textMuted + '">' + d.definition + '</div>' + (d.formula ? '<div class="font-mono-tabular" style="font-size:' + fSize + 'px;margin-top:8px;line-height:1.4">' + d.formula + '</div>' : '') + '</div>').join('') +
+      '</div></div>' +
+      '<hr class="divider" style="border-color:' + t.borderColor + '">' +
+      '<div><div style="font-size:' + hSize + 'px;font-weight:600;margin-bottom:14px;color:' + t.accentBg + '">Typical Hypothesis Testing Process (Accept / Reject H₀)</div>' +
+      STEPS.map(st => '<div class="step-card" style="border-color:' + t.borderColor + '"><div style="font-size:' + tSize + 'px;font-weight:600;margin-bottom:4px;line-height:1.35">' + st.step + '</div><div style="font-size:' + bSize + 'px;line-height:1.6;color:' + t.textMuted + '">' + st.detail + '</div></div>').join('') +
+      '</div>';
+  }
+
+  function populateDropdownsAndModal() {
+    const scSel = document.getElementById('scenarioSelect');
+    scSel.innerHTML = '';
+    SCENARIOS.forEach(sc => { const opt = document.createElement('option'); opt.value = sc.id; opt.textContent = sc.name; scSel.appendChild(opt); });
+    scSel.value = state.scenarioId;
+
+    const thSel = document.getElementById('themeSelect');
+    thSel.innerHTML = '';
+    THEMES.forEach(th => { const opt = document.createElement('option'); opt.value = th.id; opt.textContent = th.name; thSel.appendChild(opt); });
+    thSel.value = state.themeId;
+
+    renderModalBody();
+  }
+
+  function autoScale() {
+    state.bounds = computeAutoBounds(state.params, computeStats(state.params, state.testType), state.showUnderlying);
+    renderGraph();
+  }
+
+  // Wire UI Events
+  document.querySelectorAll('.nav-btn[data-test]').forEach(btn => {
+    btn.onclick = () => {
+      state.testType = btn.getAttribute('data-test');
+      if (state.testType === 'greater' && state.params.mu1 <= state.params.mu0) state.params.mu1 = state.params.mu0 + computeStats(state.params, state.testType).se0 * 2;
+      if (state.testType === 'less' && state.params.mu1 >= state.params.mu0) state.params.mu1 = state.params.mu0 - computeStats(state.params, state.testType).se0 * 2;
+      applyThemeStyles(); buildSidebar(); renderMetrics(); autoScale();
+    };
+  });
+
+  document.getElementById('scenarioSelect').onchange = e => {
+    const sc = SCENARIOS.find(x => x.id === e.target.value);
+    if (!sc) return;
+    state.scenarioId = sc.id;
+    state.testType = sc.testType;
+    state.params = { ...sc.params };
+    state.sigmaLocked = sc.sigmaLocked;
+    state.nLocked = sc.nLocked;
+    state.sliderBounds = deriveSliderBounds(state.params);
+    applyThemeStyles(); buildSidebar(); renderMetrics(); autoScale();
+  };
+
+  document.getElementById('themeSelect').onchange = e => {
+    state.themeId = e.target.value;
+    applyThemeStyles(); populateDropdownsAndModal(); buildSidebar(); renderMetrics(); renderGraph();
+  };
+
+  document.getElementById('btnUnderlying').onclick = () => { state.showUnderlying = !state.showUnderlying; applyThemeStyles(); autoScale(); };
+  document.getElementById('btnInflection').onclick = () => { state.showInflection = !state.showInflection; applyThemeStyles(); renderGraph(); };
+  document.getElementById('btnZValues').onclick = () => { state.showZValues = !state.showZValues; applyThemeStyles(); renderMetrics(); renderGraph(); };
+  document.getElementById('btnAutoScale').onclick = () => autoScale();
+  document.getElementById('btnToggleControls').onclick = () => {
+    state.controlsVisible = !state.controlsVisible;
+    document.getElementById('btnToggleControls').textContent = state.controlsVisible ? 'Hide Controls' : 'Show Controls';
+    applyThemeStyles(); renderGraph();
+  };
+  function syncFullscreenUi() {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    state.isFullscreen = Boolean(fsEl);
+    document.getElementById('app').classList.toggle('is-fullscreen', state.isFullscreen);
+    document.getElementById('btnFullscreen').textContent = state.isFullscreen ? 'Restore' : 'Full Screen';
+    applyThemeStyles(); renderGraph();
+  }
+  document.addEventListener('fullscreenchange', syncFullscreenUi);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenUi);
+
+  document.getElementById('btnFullscreen').onclick = async () => {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    const root = document.documentElement;
+    if (!fsEl && !state.isFullscreen) {
+      try {
+        if (root.requestFullscreen) await root.requestFullscreen();
+        else if (root.webkitRequestFullscreen) await root.webkitRequestFullscreen();
+        else { state.isFullscreen = true; syncFullscreenUi(); }
+      } catch {
+        state.isFullscreen = true;
+        document.getElementById('app').classList.add('is-fullscreen');
+        document.getElementById('btnFullscreen').textContent = 'Restore';
+        applyThemeStyles(); renderGraph();
+      }
+    } else {
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitFullscreenElement && document.webkitExitFullscreen) await document.webkitExitFullscreen();
+      } catch {}
+      state.isFullscreen = false;
+      document.getElementById('app').classList.remove('is-fullscreen');
+      document.getElementById('btnFullscreen').textContent = 'Full Screen';
+      applyThemeStyles(); renderGraph();
+    }
+  };
+  document.getElementById('btnDefinitions').onclick = () => { renderModalBody(); applyThemeStyles(); document.getElementById('definitionsModal').classList.add('open'); };
+  document.getElementById('btnCloseModal').onclick = () => document.getElementById('definitionsModal').classList.remove('open');
+  document.getElementById('definitionsModal').onclick = e => { if (e.target.id === 'definitionsModal' && !state.defFullscreen) e.currentTarget.classList.remove('open'); };
+  document.getElementById('btnDefFullscreen').onclick = () => {
+    state.defFullscreen = !state.defFullscreen;
+    document.getElementById('definitionsModal').classList.toggle('is-fs', state.defFullscreen);
+    document.getElementById('modalCard').classList.toggle('is-fs', state.defFullscreen);
+    applyThemeStyles();
+    renderModalBody();
+  };
+  document.getElementById('defScaleSlider').oninput = e => {
+    state.defScale = parseFloat(e.target.value);
+    applyThemeStyles();
+    renderModalBody();
+  };
+  document.getElementById('btnDownloadHtml').onclick = () => {
+    const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hypothesis-test-lab.html'; a.click(); URL.revokeObjectURL(a.href);
+  };
+
+  // Canvas interactions: hover/drag axes, right-click pan, wheel zoom
+  const canvas = document.getElementById('graphCanvas');
+  let drag = { type: 'none' };
+  function detectAxis(cx, cy) {
+    const rect = canvas.getBoundingClientRect();
+    const x = cx - rect.left, y = cy - rect.top;
+    const m = getPlotMetrics(rect.width, rect.height, state.annotationScale, state.bounds);
+    const nx = Math.abs(y - m.xAxisY) <= 14 && x >= m.padLeft - 6 && x <= m.padLeft + m.plotW + 10;
+    const ny = Math.abs(x - m.yAxisX) <= 16 && y >= m.padTop - 6 && y <= m.padTop + m.plotH + 10;
+    if (ny && !nx) return 'y';
+    if (nx) return 'x';
+    return null;
+  }
+  canvas.oncontextmenu = e => e.preventDefault();
+  canvas.onpointerdown = e => {
+    canvas.setPointerCapture(e.pointerId);
+    if (e.button === 2 || e.button === 1 || (e.button === 0 && e.shiftKey)) {
+      drag = { type: 'pan', sx: e.clientX, sy: e.clientY, sb: { ...state.bounds } };
+      canvas.style.cursor = 'grabbing'; return;
+    }
+    if (e.button === 0) {
+      const ax = detectAxis(e.clientX, e.clientY);
+      if (ax === 'x') { drag = { type: 'rx', sx: e.clientX, sb: { ...state.bounds }, anchor: (state.bounds.xMin + state.bounds.xMax)/2 }; }
+      else if (ax === 'y') { drag = { type: 'ry', sy: e.clientY, sb: { ...state.bounds } }; }
+    }
+  };
+  canvas.onpointermove = e => {
+    const rect = canvas.getBoundingClientRect();
+    const m = getPlotMetrics(rect.width, rect.height, state.annotationScale, state.bounds);
+    if (drag.type === 'pan') {
+      const dx = -((e.clientX - drag.sx) / m.plotW) * (drag.sb.xMax - drag.sb.xMin);
+      const dy = ((e.clientY - drag.sy) / m.plotH) * (drag.sb.yMax - drag.sb.yMin);
+      state.bounds = { xMin: drag.sb.xMin + dx, xMax: drag.sb.xMax + dx, yMin: drag.sb.yMin + dy, yMax: drag.sb.yMax + dy };
+      renderGraph(); return;
+    }
+    if (drag.type === 'rx') {
+      const f = Math.min(12, Math.max(0.08, Math.exp(-(e.clientX - drag.sx) * 0.006)));
+      const half = ((drag.sb.xMax - drag.sb.xMin) / 2) * f;
+      state.bounds = { ...drag.sb, xMin: drag.anchor - half, xMax: drag.anchor + half };
+      renderGraph(); return;
+    }
+    if (drag.type === 'ry') {
+      const f = Math.min(15, Math.max(0.08, Math.exp((e.clientY - drag.sy) * 0.007)));
+      state.bounds = { ...drag.sb, yMax: drag.sb.yMin + (drag.sb.yMax - drag.sb.yMin) * f };
+      renderGraph(); return;
+    }
+    const ax = detectAxis(e.clientX, e.clientY);
+    if (ax !== state.hoveredAxis) { state.hoveredAxis = ax; renderGraph(); }
+    canvas.style.cursor = ax === 'x' ? 'ew-resize' : ax === 'y' ? 'ns-resize' : 'default';
+  };
+  canvas.onpointerup = e => { drag = { type: 'none' }; canvas.style.cursor = 'default'; try { canvas.releasePointerCapture(e.pointerId); } catch {} };
+  canvas.onwheel = e => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top;
+    const m = getPlotMetrics(rect.width, rect.height, state.annotationScale, state.bounds);
+    const fx = Math.min(1, Math.max(0, (px - m.padLeft) / m.plotW)), fy = Math.min(1, Math.max(0, 1 - (py - m.padTop) / m.plotH));
+    const zf = e.deltaY > 0 ? 1.12 : 1 / 1.12, xs = state.bounds.xMax - state.bounds.xMin, ys = state.bounds.yMax - state.bounds.yMin;
+    const cx = state.bounds.xMin + fx * xs, cy = state.bounds.yMin + fy * ys;
+    const nxs = Math.min(1e5, Math.max(1e-4, xs * zf)), nys = Math.min(1e4, Math.max(1e-5, ys * zf));
+    state.bounds = { xMin: cx - fx * nxs, xMax: cx + (1 - fx) * nxs, yMin: cy - fy * nys, yMax: cy + (1 - fy) * nys };
+    renderGraph();
+  };
+
+  window.addEventListener('resize', renderGraph);
+  state.sliderBounds = deriveSliderBounds(state.params);
+  populateDropdownsAndModal();
+  applyThemeStyles();
+  buildSidebar();
+  renderMetrics();
+  autoScale();
+})();
+</script>
+</body>
+</html>
