@@ -33,7 +33,9 @@
     .sidebar { width: 360px; flex-shrink: 0; border-left: 1px solid; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 18px; }
     .sidebar.hidden { display: none; }
     .section-title { font-size: 12px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
-    .switch-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 6px; border: 1px solid; font-size: 12px; font-weight: 500; cursor: pointer; background: transparent; font-family: inherit; margin-bottom: 6px; }
+    .switch-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 6px; border: 1px solid; font-size: 12px; font-weight: 500; cursor: pointer; background: transparent; font-family: inherit; margin-bottom: 4px; }
+    .shading-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 6px 8px; font-size: 11px; }
+    .shading-select { padding: 3px 6px; border-radius: 4px; border: 1px solid; font-size: 11px; font-weight: 500; font-family: inherit; cursor: pointer; }
     .swatch { width: 12px; height: 12px; border-radius: 2px; border: 1px solid; display: inline-block; margin-right: 8px; vertical-align: middle; }
     .slider-block { margin-bottom: 10px; }
     .slider-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 12px; font-weight: 500; }
@@ -138,7 +140,7 @@
   const SCENARIOS = [{"id":"custom-default","name":"Default Exploration (μ₀ = 100, σ = 12, n = 36)","summary":"Standard balanced exploration with n = 36 and σ = 12 (sample SD = 2).","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":100,"sigma0":12,"n0":36,"mu1":104,"sigma1":12,"n1":36,"xBar":103.6,"alpha":0.05}},{"id":"bottling-plant","name":"Soft Drink Bottling Overfill (One-Sided \u003e)","summary":"Target mean 500 mL, σ = 6 mL, sample n = 36 yields x̄ = 501.8 mL. Test if mean \u003e 500 mL at α = 0.05.","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":500,"sigma0":6,"n0":36,"mu1":502.5,"sigma1":6,"n1":36,"xBar":501.8,"alpha":0.05}},{"id":"espresso-yield","name":"Espresso Machine Under-Extraction (One-Sided \u003c)","summary":"Nominal shot 30 mL, σ = 1.8 mL, sample n = 25 yields x̄ = 29.35 mL. Test if mean \u003c 30 mL at α = 0.05.","testType":"less","sigmaLocked":true,"nLocked":true,"params":{"mu0":30,"sigma0":1.8,"n0":25,"mu1":29.1,"sigma1":1.8,"n1":25,"xBar":29.35,"alpha":0.05}},{"id":"resistor-calibration","name":"Precision Resistor Calibration (Two-Sided ≠)","summary":"Nominal 100 Ω, σ = 2.4 Ω, sample n = 36 yields x̄ = 100.85 Ω. Test if μ ≠ 100 Ω at α = 0.01.","testType":"two-sided","sigmaLocked":true,"nLocked":true,"params":{"mu0":100,"sigma0":2.4,"n0":36,"mu1":101.2,"sigma1":2.4,"n1":36,"xBar":100.85,"alpha":0.01}},{"id":"battery-life","name":"Lithium Cell Longevity Upgrade (One-Sided \u003e)","summary":"Previous mean 12.0 h, σ = 1.4 h, sample n = 49 yields x̄ = 12.42 h. Test if μ \u003e 12.0 h at α = 0.05.","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":12,"sigma0":1.4,"n0":49,"mu1":12.55,"sigma1":1.4,"n1":49,"xBar":12.42,"alpha":0.05}},{"id":"cereal-packaging","name":"Cereal Box Net Weight Audit (One-Sided \u003c)","summary":"Label weight 750 g, σ = 12 g, sample n = 64 yields x̄ = 747.8 g. Test if μ \u003c 750 g at α = 0.025.","testType":"less","sigmaLocked":true,"nLocked":true,"params":{"mu0":750,"sigma0":12,"n0":64,"mu1":746,"sigma1":12,"n1":64,"xBar":747.8,"alpha":0.025}},{"id":"high-power-large-n","name":"Large Sample Power Comparison (n = 100, Two-Sided)","summary":"Demonstrates narrow sampling SD (σ̄ = 1) vs wide underlying population (σ = 10), yielding low β.","testType":"two-sided","sigmaLocked":true,"nLocked":true,"params":{"mu0":65,"sigma0":10,"n0":100,"mu1":68.2,"sigma1":10,"n1":100,"xBar":67.1,"alpha":0.05}},{"id":"low-power-small-n","name":"Small Sample High Type II Error (n = 9, One-Sided \u003e)","summary":"Small sample size (n = 9) causes wide curve overlap and a large Type II error probability β.","testType":"greater","sigmaLocked":true,"nLocked":true,"params":{"mu0":20,"sigma0":4.5,"n0":9,"mu1":22.2,"sigma1":4.5,"n1":9,"xBar":22.6,"alpha":0.05}}];
   const DEFINITIONS = [{"term":"Population Mean","symbol":"μ","definition":"The true mean of the entire underlying population. In hypothesis testing, μ₀ represents the assumed population mean under the null hypothesis, while μ₁ represents a specific true mean under the alternate hypothesis.","formula":"X ~ N(μ, σ²)"},{"term":"Sample Mean","symbol":"x̄","definition":"The arithmetic mean calculated from an observed random sample of size n. For a normal population N(μ, σ²), the distribution of the sample mean X̄ is normal with mean μ and standard deviation σ̄ = σ / √n.","formula":"X̄ ~ N(μ, σ² / n),   σ̄ = σ / √n"},{"term":"Null Hypothesis","symbol":"H₀","definition":"The default claim or status-quo statement about the population mean (written H₀: μ = μ₀) that is assumed true unless sample evidence is strong enough to reject it.","formula":"H₀: μ = μ₀"},{"term":"Alternate Hypothesis","symbol":"H₁","definition":"The competing claim being tested against H₀. It can be one-sided greater (μ \u003e μ₀), one-sided less (μ \u003c μ₀), or two-sided (μ ≠ μ₀).","formula":"H₁: μ \u003e μ₀   |   H₁: μ \u003c μ₀   |   H₁: μ ≠ μ₀"},{"term":"Significance Level","symbol":"α","definition":"The maximum acceptable probability of rejecting H₀ when H₀ is actually true (the probability of a Type I error). Common VCE values are α = 0.05 (5%) and α = 0.01 (1%).","formula":"α = P(Reject H₀ | H₀ is true)"},{"term":"p-Value","symbol":"p","definition":"Assuming H₀ is true, the probability of obtaining a sample mean at least as extreme as the observed sample mean x̄ (in the direction specified by H₁; doubled for a two-sided test).","formula":"p = P(X̄ as or more extreme than x̄ | μ = μ₀)"},{"term":"Critical Value","symbol":"C","definition":"The boundary value(s) of the sample mean x̄ that separate the rejection region from the non-rejection region at significance level α. Two-sided tests have two critical values C₁ and C₂.","formula":"C = μ₀ ± z · (σ₀ / √n₀)"},{"term":"Type I Error","symbol":"α","definition":"Rejecting the null hypothesis H₀ when H₀ is in fact true (a false positive). The probability of committing a Type I error equals the significance level α.","formula":"P(Type I Error) = α"},{"term":"Type II Error","symbol":"β","definition":"Failing to reject the null hypothesis H₀ when the alternate hypothesis H₁ (with true mean μ₁) is actually true (a false negative). Statistical power equals 1 − β.","formula":"β = P(Do not reject H₀ | μ = μ₁)"}];
   const STEPS = [{"step":"1. State the Hypotheses","detail":"Define the population parameter μ, state H₀: μ = μ₀, and state H₁ (μ \u003e μ₀, μ \u003c μ₀, or μ ≠ μ₀) along with the significance level α."},{"step":"2. Identify the Sampling Distribution under H₀","detail":"Compute the standard deviation of the sample mean σ̄₀ = σ₀ / √n₀ so that X̄ ~ N(μ₀, σ̄₀²)."},{"step":"3. Calculate the p-Value (or Critical Value C)","detail":"Find Z₀ = (x̄ − μ₀) / σ̄₀ and compute the tail probability p under H₀, or compare x̄ directly against the critical value(s) C."},{"step":"4. Make the Decision","detail":"If p \u003c α (equivalently, if x̄ falls inside the critical rejection region), reject H₀. Otherwise, if p ≥ α, do not reject H₀."},{"step":"5. State Conclusion in Context","detail":"Conclude clearly in the context of the problem whether there is sufficient statistical evidence at the α level of significance to support H₁."}];
-  const INITIAL = {"testType":"greater","params":{"mu0":100,"sigma0":12,"n0":36,"mu1":104,"sigma1":12,"n1":36,"xBar":103.6,"alpha":0.05},"sigmaLocked":true,"nLocked":true,"themeId":"academic-azure","scenarioId":"custom-default","showAlpha":true,"showBeta":true,"showPValue":true,"showAlphaLabel":true,"showBetaLabel":true,"showPValueLabel":true,"showH0":true,"showH1":true,"showUnderlying":false,"showInflection":false,"showZValues":false,"showGrid":true,"gridIntensity":0.45,"shadingOpacity":0.3,"annotationScale":1.5,"defScale":1.5};
+  const INITIAL = {"testType":"greater","params":{"mu0":100,"sigma0":12,"n0":36,"mu1":104,"sigma1":12,"n1":36,"xBar":103.6,"alpha":0.05},"sigmaLocked":true,"nLocked":true,"themeId":"academic-azure","scenarioId":"custom-default","showAlpha":true,"showBeta":true,"showPValue":true,"alphaShadingType":"uniform","betaShadingType":"uniform","pValueShadingType":"uniform","showAlphaLabel":true,"showBetaLabel":true,"showPValueLabel":true,"showH0":true,"showH1":true,"showUnderlying":false,"showInflection":false,"showZValues":false,"showGrid":true,"gridIntensity":0.45,"shadingOpacity":0.3,"annotationScale":1.5,"defScale":1.5};
 
   const state = {
     testType: INITIAL.testType,
@@ -150,6 +152,9 @@
     showAlpha: INITIAL.showAlpha,
     showBeta: INITIAL.showBeta,
     showPValue: INITIAL.showPValue,
+    alphaShadingType: INITIAL.alphaShadingType ?? 'uniform',
+    betaShadingType: INITIAL.betaShadingType ?? 'uniform',
+    pValueShadingType: INITIAL.pValueShadingType ?? 'uniform',
     showAlphaLabel: INITIAL.showAlphaLabel ?? true,
     showBetaLabel: INITIAL.showBetaLabel ?? true,
     showPValueLabel: INITIAL.showPValueLabel ?? true,
@@ -297,16 +302,6 @@
     return { padLeft, padRight, padTop, padBottom, plotW, plotH, xAxisY: Math.min(padTop + plotH, Math.max(padTop, zeroY)), yAxisX: padLeft };
   }
 
-  function createHatch(ctx, color, opacity, angle, spacing) {
-    const sz = 24, c = document.createElement('canvas'); c.width = sz; c.height = sz;
-    const x = c.getContext('2d');
-    x.globalAlpha = Math.min(1, Math.max(0.12, opacity));
-    x.strokeStyle = color; x.lineWidth = 1.6;
-    x.translate(sz/2, sz/2); x.rotate(angle * Math.PI / 180);
-    for (let i = -sz*2; i <= sz*2; i += spacing) { x.beginPath(); x.moveTo(i, -sz*2); x.lineTo(i, sz*2); x.stroke(); }
-    return ctx.createPattern(c, 'repeat');
-  }
-
   function renderGraph() {
     const canvas = document.getElementById('graphCanvas');
     const wrap = document.getElementById('canvasWrap');
@@ -356,44 +351,71 @@
       ctx.globalAlpha = 1;
     }
 
-    const fillInterval = (sX, eX, mean, sd, style, alpha, border) => {
+    const fillInterval = (sX, eX, mean, sd, color, alpha, shadingType, border) => {
       if (eX <= sX) return;
       const steps = 160, dx = (eX - sX) / steps, baseY = yToPx(0);
-      ctx.save(); ctx.beginPath(); ctx.moveTo(xToPx(sX), baseY);
-      for (let i = 0; i <= steps; i++) { const x = sX + i * dx; ctx.lineTo(xToPx(x), yToPx(normalPdf(x, mean, sd))); }
-      ctx.lineTo(xToPx(eX), baseY); ctx.closePath();
-      ctx.globalAlpha = alpha; ctx.fillStyle = style; ctx.fill();
-      if (border) { ctx.globalAlpha = Math.min(1, alpha + 0.25); ctx.strokeStyle = border; ctx.lineWidth = 1.25; ctx.stroke(); }
+      const px0 = xToPx(sX), px1 = xToPx(eX);
+      let pyMin = baseY;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(px0, baseY);
+      for (let i = 0; i <= steps; i++) {
+        const x = sX + i * dx, py = yToPx(normalPdf(x, mean, sd));
+        if (py < pyMin) pyMin = py;
+        ctx.lineTo(xToPx(x), py);
+      }
+      ctx.lineTo(px1, baseY); ctx.closePath();
+      if (shadingType === 'uniform') { ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.fill(); }
+      const bCol = border || (shadingType !== 'uniform' ? color : null);
+      if (bCol) { ctx.globalAlpha = Math.min(1, alpha + 0.25); ctx.strokeStyle = bCol; ctx.lineWidth = border ? 1.25 : 1.1; ctx.stroke(); }
+      if (shadingType !== 'uniform') {
+        ctx.clip();
+        const x0 = Math.max(m.padLeft - 2, Math.min(px0, px1) - 2), x1 = Math.min(m.padLeft + m.plotW + 2, Math.max(px0, px1) + 2);
+        const y0 = Math.max(m.padTop - 2, pyMin - 2), y1 = Math.min(m.padTop + m.plotH + 2, baseY + 2);
+        if (x1 > x0 && y1 > y0) {
+          const sp = 7.5;
+          ctx.strokeStyle = color; ctx.globalAlpha = Math.min(1, Math.max(0.18, alpha * 1.15 + 0.22));
+          ctx.lineWidth = 1.65; ctx.lineCap = 'butt'; ctx.setLineDash([]);
+          ctx.beginPath();
+          if (shadingType === 'horizontal') {
+            for (let y = Math.ceil(y0 / sp) * sp; y <= y1; y += sp) { const sy = Math.round(y) + 0.5; ctx.moveTo(x0, sy); ctx.lineTo(x1, sy); }
+          } else if (shadingType === 'vertical') {
+            for (let x = Math.ceil(x0 / sp) * sp; x <= x1; x += sp) { const sx = Math.round(x) + 0.5; ctx.moveTo(sx, y0); ctx.lineTo(sx, y1); }
+          } else if (shadingType === 'diag-ur') {
+            const step = sp * Math.SQRT2, sMin = x0 + y0, sMax = x1 + y1;
+            for (let c = Math.floor(sMin / step) * step; c <= sMax; c += step) { ctx.moveTo(x0, c - x0); ctx.lineTo(x1, c - x1); }
+          } else if (shadingType === 'diag-ul') {
+            const step = sp * Math.SQRT2, dMin = x0 - y1, dMax = x1 - y0;
+            for (let c = Math.floor(dMin / step) * step; c <= dMax; c += step) { ctx.moveTo(x0, x0 - c); ctx.lineTo(x1, x1 - c); }
+          }
+          ctx.stroke();
+        }
+      }
       ctx.restore();
     };
 
-    const aPat = theme.isExamMode ? (createHatch(ctx, theme.alphaFill, state.shadingOpacity + 0.2, 45, 7) || theme.alphaFill) : theme.alphaFill;
-    const bPat = theme.isExamMode ? (createHatch(ctx, theme.betaFill, state.shadingOpacity + 0.15, -45, 7) || theme.betaFill) : theme.betaFill;
-    const pPat = theme.isExamMode ? (createHatch(ctx, theme.pValueFill, state.shadingOpacity + 0.15, 0, 6) || theme.pValueFill) : theme.pValueFill;
-    const effOp = theme.isExamMode ? Math.min(0.85, state.shadingOpacity + 0.25) : state.shadingOpacity;
+    const effOp = theme.isExamMode ? Math.min(0.65, state.shadingOpacity + 0.15) : state.shadingOpacity;
 
     if (state.showBeta) {
-      if (state.testType === 'greater' && stats.criticalHigh !== null) fillInterval(bounds.xMin, Math.min(bounds.xMax, stats.criticalHigh), p.mu1, stats.se1, bPat, effOp, theme.isExamMode ? theme.h1Color : null);
-      else if (state.testType === 'less' && stats.criticalLow !== null) fillInterval(Math.max(bounds.xMin, stats.criticalLow), bounds.xMax, p.mu1, stats.se1, bPat, effOp, theme.isExamMode ? theme.h1Color : null);
-      else if (state.testType === 'two-sided' && stats.criticalLow !== null && stats.criticalHigh !== null) fillInterval(Math.max(bounds.xMin, stats.criticalLow), Math.min(bounds.xMax, stats.criticalHigh), p.mu1, stats.se1, bPat, effOp, theme.isExamMode ? theme.h1Color : null);
+      if (state.testType === 'greater' && stats.criticalHigh !== null) fillInterval(bounds.xMin, Math.min(bounds.xMax, stats.criticalHigh), p.mu1, stats.se1, theme.betaFill, effOp, state.betaShadingType, theme.isExamMode ? theme.h1Color : null);
+      else if (state.testType === 'less' && stats.criticalLow !== null) fillInterval(Math.max(bounds.xMin, stats.criticalLow), bounds.xMax, p.mu1, stats.se1, theme.betaFill, effOp, state.betaShadingType, theme.isExamMode ? theme.h1Color : null);
+      else if (state.testType === 'two-sided' && stats.criticalLow !== null && stats.criticalHigh !== null) fillInterval(Math.max(bounds.xMin, stats.criticalLow), Math.min(bounds.xMax, stats.criticalHigh), p.mu1, stats.se1, theme.betaFill, effOp, state.betaShadingType, theme.isExamMode ? theme.h1Color : null);
     }
     if (state.showAlpha) {
-      if (state.testType === 'greater' && stats.criticalHigh !== null) fillInterval(Math.max(bounds.xMin, stats.criticalHigh), bounds.xMax, p.mu0, stats.se0, aPat, effOp);
-      else if (state.testType === 'less' && stats.criticalLow !== null) fillInterval(bounds.xMin, Math.min(bounds.xMax, stats.criticalLow), p.mu0, stats.se0, aPat, effOp);
+      if (state.testType === 'greater' && stats.criticalHigh !== null) fillInterval(Math.max(bounds.xMin, stats.criticalHigh), bounds.xMax, p.mu0, stats.se0, theme.alphaFill, effOp, state.alphaShadingType);
+      else if (state.testType === 'less' && stats.criticalLow !== null) fillInterval(bounds.xMin, Math.min(bounds.xMax, stats.criticalLow), p.mu0, stats.se0, theme.alphaFill, effOp, state.alphaShadingType);
       else if (state.testType === 'two-sided' && stats.criticalLow !== null && stats.criticalHigh !== null) {
-        fillInterval(bounds.xMin, Math.min(bounds.xMax, stats.criticalLow), p.mu0, stats.se0, aPat, effOp);
-        fillInterval(Math.max(bounds.xMin, stats.criticalHigh), bounds.xMax, p.mu0, stats.se0, aPat, effOp);
+        fillInterval(bounds.xMin, Math.min(bounds.xMax, stats.criticalLow), p.mu0, stats.se0, theme.alphaFill, effOp, state.alphaShadingType);
+        fillInterval(Math.max(bounds.xMin, stats.criticalHigh), bounds.xMax, p.mu0, stats.se0, theme.alphaFill, effOp, state.alphaShadingType);
       }
     }
     if (state.showPValue) {
-      if (state.testType === 'greater') fillInterval(Math.max(bounds.xMin, p.xBar), bounds.xMax, p.mu0, stats.se0, pPat, effOp, theme.pValueFill);
-      else if (state.testType === 'less') fillInterval(bounds.xMin, Math.min(bounds.xMax, p.xBar), p.mu0, stats.se0, pPat, effOp, theme.pValueFill);
+      if (state.testType === 'greater') fillInterval(Math.max(bounds.xMin, p.xBar), bounds.xMax, p.mu0, stats.se0, theme.pValueFill, effOp, state.pValueShadingType, theme.pValueFill);
+      else if (state.testType === 'less') fillInterval(bounds.xMin, Math.min(bounds.xMax, p.xBar), p.mu0, stats.se0, theme.pValueFill, effOp, state.pValueShadingType, theme.pValueFill);
       else {
         const d = Math.abs(p.xBar - p.mu0);
         if (d > 1e-9) {
-          fillInterval(bounds.xMin, Math.min(bounds.xMax, p.mu0 - d), p.mu0, stats.se0, pPat, effOp, theme.pValueFill);
-          fillInterval(Math.max(bounds.xMin, p.mu0 + d), bounds.xMax, p.mu0, stats.se0, pPat, effOp, theme.pValueFill);
-        } else fillInterval(bounds.xMin, bounds.xMax, p.mu0, stats.se0, pPat, effOp, theme.pValueFill);
+          fillInterval(bounds.xMin, Math.min(bounds.xMax, p.mu0 - d), p.mu0, stats.se0, theme.pValueFill, effOp, state.pValueShadingType, theme.pValueFill);
+          fillInterval(Math.max(bounds.xMin, p.mu0 + d), bounds.xMax, p.mu0, stats.se0, theme.pValueFill, effOp, state.pValueShadingType, theme.pValueFill);
+        } else fillInterval(bounds.xMin, bounds.xMax, p.mu0, stats.se0, theme.pValueFill, effOp, state.pValueShadingType, theme.pValueFill);
       }
     }
 
@@ -917,6 +939,20 @@
         '<span class="font-mono-tabular" style="font-size:11px;color:' + (checked ? t.textPrimary : t.textMuted) + '">' + (checked ? 'ON' : 'OFF') + '</span>' +
       '</button>';
 
+    const makeShadingType = (id, val) => {
+      const opts = [
+        ['uniform', 'Uniform Color'],
+        ['horizontal', 'Horizontal'],
+        ['vertical', 'Vertical'],
+        ['diag-ur', 'Diagonal (↗ Up-Right)'],
+        ['diag-ul', 'Diagonal (↖ Up-Left)']
+      ];
+      return '<div class="shading-row"><label for="' + id + '" style="color:' + t.textMuted + '">Shading Type</label>' +
+        '<select class="shading-select" id="' + id + '" style="background:' + t.panelSubtleBg + ';border-color:' + t.borderColor + ';color:' + t.textPrimary + '">' +
+        opts.map(([ov, ol]) => '<option value="' + ov + '"' + (val === ov ? ' selected' : '') + '>' + ol + '</option>').join('') +
+        '</select></div>';
+    };
+
     const makeSlider = (key, labelHtml, val, min, max, step, isInt) =>
       '<div class="slider-block">' +
         '<div class="slider-top"><span>' + labelHtml + '</span><input type="number" class="num-input" id="num_' + key + '" value="' + (isInt ? Math.round(val) : Number(val.toFixed(4))) + '" step="' + step + '" ' + (isInt ? 'min="1"' : '') + ' style="background:' + t.panelSubtleBg + ';border-color:' + t.borderColor + ';color:' + t.textPrimary + '"></div>' +
@@ -927,8 +963,11 @@
       '<div>' +
         '<div class="section-title" style="color:' + t.textMuted + '">Shaded Regions &amp; Annotations</div>' +
         makeSwitch('swAlpha', 'Type I Error (α) Shading', state.showAlpha, t.alphaFill) +
+        makeShadingType('selAlphaShade', state.alphaShadingType) +
         makeSwitch('swBeta', 'Type II Error (β) Shading', state.showBeta, t.betaFill) +
+        makeShadingType('selBetaShade', state.betaShadingType) +
         makeSwitch('swPVal', 'p-Value Shading', state.showPValue, t.pValueFill) +
+        makeShadingType('selPValShade', state.pValueShadingType) +
         makeSwitch('swGrid', 'Background Grid', state.showGrid, t.axisColor) +
         '<div class="slider-block" style="margin-top:10px"><div class="slider-top"><span>Grid Intensity</span><span class="font-mono-tabular" id="gridReadout">' + Math.round(state.gridIntensity*100) + '%</span></div><input type="range" class="lab-slider" id="rangeGrid" min="0.05" max="1" step="0.05" value="' + state.gridIntensity + '" ' + (!state.showGrid ? 'disabled style="opacity:0.4"' : '') + '></div>' +
         '<div class="slider-block"><div class="slider-top"><span>Shading Translucency</span><span class="font-mono-tabular" id="opReadout">' + Math.round(state.shadingOpacity*100) + '%</span></div><input type="range" class="lab-slider" id="rangeOpacity" min="0.05" max="0.9" step="0.05" value="' + state.shadingOpacity + '"></div>' +
@@ -966,6 +1005,9 @@
     document.getElementById('swAlpha').onclick = () => { state.showAlpha = !state.showAlpha; buildSidebar(); renderGraph(); };
     document.getElementById('swBeta').onclick = () => { state.showBeta = !state.showBeta; buildSidebar(); renderGraph(); };
     document.getElementById('swPVal').onclick = () => { state.showPValue = !state.showPValue; buildSidebar(); renderGraph(); };
+    document.getElementById('selAlphaShade').onchange = e => { state.alphaShadingType = e.target.value; renderGraph(); };
+    document.getElementById('selBetaShade').onchange = e => { state.betaShadingType = e.target.value; renderGraph(); };
+    document.getElementById('selPValShade').onchange = e => { state.pValueShadingType = e.target.value; renderGraph(); };
     document.getElementById('swGrid').onclick = () => { state.showGrid = !state.showGrid; buildSidebar(); renderGraph(); };
     document.getElementById('btnSigmaLock').onclick = () => {
       state.sigmaLocked = !state.sigmaLocked;
@@ -1075,9 +1117,9 @@
 
   document.getElementById('btnH0Curve').onclick = () => { state.showH0 = !state.showH0; applyThemeStyles(); renderGraph(); };
   document.getElementById('btnH1Curve').onclick = () => { state.showH1 = !state.showH1; applyThemeStyles(); renderGraph(); };
-  document.getElementById('btnAlphaLabel').onclick = () => { state.showAlphaLabel = !state.showAlphaLabel; applyThemeStyles(); renderGraph(); };
-  document.getElementById('btnBetaLabel').onclick = () => { state.showBetaLabel = !state.showBetaLabel; applyThemeStyles(); renderGraph(); };
-  document.getElementById('btnPValueLabel').onclick = () => { state.showPValueLabel = !state.showPValueLabel; applyThemeStyles(); renderGraph(); };
+  document.getElementById('btnAlphaLabel').onclick = () => { state.showAlphaLabel = !state.showAlphaLabel; if (state.showAlphaLabel) state.showAlpha = true; applyThemeStyles(); buildSidebar(); renderGraph(); };
+  document.getElementById('btnBetaLabel').onclick = () => { state.showBetaLabel = !state.showBetaLabel; if (state.showBetaLabel) state.showBeta = true; applyThemeStyles(); buildSidebar(); renderGraph(); };
+  document.getElementById('btnPValueLabel').onclick = () => { state.showPValueLabel = !state.showPValueLabel; if (state.showPValueLabel) state.showPValue = true; applyThemeStyles(); buildSidebar(); renderGraph(); };
   document.getElementById('btnUnderlying').onclick = () => { state.showUnderlying = !state.showUnderlying; applyThemeStyles(); autoScale(); };
   document.getElementById('btnInflection').onclick = () => { state.showInflection = !state.showInflection; applyThemeStyles(); renderGraph(); };
   document.getElementById('btnZValues').onclick = () => { state.showZValues = !state.showZValues; applyThemeStyles(); renderMetrics(); renderGraph(); };
