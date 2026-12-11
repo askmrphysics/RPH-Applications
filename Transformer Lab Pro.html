@@ -99,9 +99,11 @@
     }
     #deck {
       position: relative;
-      display: grid; grid-template-columns: 1.15fr 0.85fr 1.25fr;
+      display: grid; grid-template-columns: 1.1fr 0.85fr 1.25fr;
+      grid-template-rows: minmax(0, 1fr);
       background: var(--bg-panel); height: 310px; min-height: 0; flex-shrink: 0;
     }
+    #deck.popped { grid-template-columns: 1.15fr 0.85fr; }
     #deck.collapsed { display: none; }
     #deck-resize-handle {
       position: absolute; top: -4px; left: 0; right: 0; height: 8px;
@@ -128,7 +130,7 @@
     .cro-channels { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; flex-shrink: 0; max-height: 36%; overflow-y: auto; }
     .ch-btn { font-size: 10px; padding: 3px 7px; display: inline-flex; align-items: center; gap: 5px; border-radius: 4px; }
     .ch-swatch { width: 10px; height: 3px; display: inline-block; }
-    .cro-canvas-wrap { flex: 1; min-height: 0; position: relative; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+    .cro-canvas-wrap { flex: 1; min-height: 96px; position: relative; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
     #cro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .cro-popout {
       position: fixed; right: 24px; bottom: 24px; width: 620px; height: 400px;
@@ -157,9 +159,11 @@
     .f-eq { font-size: 12px; font-weight: 600; color: var(--text-primary); }
     .f-live { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
     .f-note { font-size: 10px; color: var(--text-muted); margin-top: 3px; }
-    @media (max-width: 1100px) {
-      #deck { grid-template-columns: 1fr; height: auto; max-height: 46vh; overflow-y: auto; }
-      .pane { border-right: none; border-bottom: 1px solid var(--border); overflow: visible; }
+    @media (max-width: 767px) {
+      #deck, #deck.popped { grid-template-columns: 1fr; grid-template-rows: auto; height: auto !important; max-height: 52vh; overflow-y: auto; }
+      .pane { border-right: none; border-bottom: 1px solid var(--border); overflow: visible; height: auto; }
+      .pane:last-child { min-height: 240px; height: auto; }
+      .cro-canvas-wrap { min-height: 150px; }
     }
   </style>
 </head>
@@ -1882,12 +1886,12 @@ class OscilloscopeCRO {
   }
 
   _getLayout(w, h) {
-    const padL = 56;
-    const padR = 16;
-    const padT = 18;
-    const padB = 30;
-    const plotW = Math.max(80, w - padL - padR);
-    const plotH = Math.max(60, h - padT - padB);
+    const padL = Math.min(56, Math.max(38, Math.round(w * 0.14)));
+    const padR = Math.min(16, Math.max(8, Math.round(w * 0.04)));
+    const padT = Math.min(18, Math.max(12, Math.round(h * 0.08)));
+    const padB = Math.min(30, Math.max(20, Math.round(h * 0.12)));
+    const plotW = Math.max(60, w - padL - padR);
+    const plotH = Math.max(48, h - padT - padB);
     const midY = padT + plotH * 0.5;
     // Place Y-axis at left edge of plot + central crosshairs
     const yAxisX = padL;
@@ -1985,8 +1989,8 @@ class OscilloscopeCRO {
     if (!canvas || !ctx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
+    const w = canvas.clientWidth || (canvas.parentElement ? canvas.parentElement.clientWidth : 0);
+    const h = canvas.clientHeight || (canvas.parentElement ? canvas.parentElement.clientHeight : 0);
     if (w <= 0 || h <= 0) return;
 
     const targetW = Math.round(w * dpr);
@@ -5091,6 +5095,8 @@ window.addEventListener('pointerup', () => { croDragState = null; });
 document.getElementById('btn-cro-pop').onclick = (e) => {
   state.croPopped = !state.croPopped;
   if (state.croPopped) {
+    deckEl.classList.add('popped');
+    croHost.style.display = 'none';
     croWidget.classList.add('cro-popout');
     croDragHandle.classList.add('cro-popout-bar');
     document.getElementById('cro-drag-handle').style.zoom = '';
@@ -5098,18 +5104,28 @@ document.getElementById('btn-cro-pop').onclick = (e) => {
     document.body.appendChild(croWidget);
     e.target.textContent = 'Dock Back';
   } else {
+    deckEl.classList.remove('popped');
+    croHost.style.display = 'flex';
     croWidget.classList.remove('cro-popout');
     croDragHandle.classList.remove('cro-popout-bar');
-    croWidget.style.left = ''; croWidget.style.top = ''; croWidget.style.right = ''; croWidget.style.bottom = ''; croWidget.style.width = ''; croWidget.style.height = '';
+    croWidget.style.left = ''; croWidget.style.top = ''; croWidget.style.right = ''; croWidget.style.bottom = '';
+    croWidget.style.width = ''; croWidget.style.height = '';
+    croWidget.style.minWidth = ''; croWidget.style.minHeight = '';
+    croWidget.style.flex = '1';
     document.getElementById('cro-drag-handle').style.zoom = String(state.dockMagScale);
     document.getElementById('cro-channels').style.zoom = String(state.dockMagScale);
     croHost.appendChild(croWidget);
     e.target.textContent = 'Pop Out';
   }
+  cro.redraw();
   requestAnimationFrame(() => cro.redraw());
+  setTimeout(() => cro.redraw(), 60);
 };
 
-new ResizeObserver(() => cro.redraw()).observe(croWidget);
+const croCanvasWrapEl = document.querySelector('.cro-canvas-wrap');
+const croRo = new ResizeObserver(() => cro.redraw());
+croRo.observe(croWidget);
+if (croCanvasWrapEl) croRo.observe(croCanvasWrapEl);
 
 let lastTime = performance.now();
 function animLoop(now) {
