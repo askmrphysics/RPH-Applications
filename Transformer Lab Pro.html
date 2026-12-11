@@ -1420,7 +1420,7 @@ function solveTransformerSystem(params) {
     const I1a = cMul(E1a, Yt1In);
     const I01 = cMul(E1a, Y01);
 
-    const E2a = cScale(E1a, ratio1);
+    const E2a = cScale(E1a, pSign * ratio1);
     const Iline = loadClosed ? cDiv(E2a, Zsec1Total) : { re: 0, im: 0 };
     const VlineSend = loadClosed ? cMul(Iline, cAdd(Zline, { re: loadResistance, im: 0 })) : E2a;
     const Vcity = loadClosed ? cScale(Iline, loadResistance) : E2a;
@@ -1452,7 +1452,7 @@ function solveTransformerSystem(params) {
       ratio2: 1,
       n1: n1a,
       n2: n2a,
-      polarity: 1,
+      polarity: pSign,
       loadClosed,
       realWorld,
       V1,
@@ -1528,7 +1528,7 @@ function solveTransformerSystem(params) {
     let Iline = { re: 0, im: 0 };
     let V1b = V1;
     let E1b = V1;
-    let E2b = cScale(E1b, endRatio);
+    let E2b = cScale(E1b, pSign * endRatio);
     let Icity = { re: 0, im: 0 };
     let Vcity = E2b;
 
@@ -1538,7 +1538,7 @@ function solveTransformerSystem(params) {
       Iline = cDiv(V1, Ztotal);
       V1b = cMul(Iline, Zt2In);
       E1b = cSub(V1b, cMul(Iline, { re: r1b, im: xl1b }));
-      E2b = cScale(E1b, endRatio);
+      E2b = cScale(E1b, pSign * endRatio);
       if (loadClosed) {
         Icity = cDiv(E2b, { re: r2b + loadResistance, im: xl2b });
         Vcity = cScale(Icity, loadResistance);
@@ -1572,7 +1572,7 @@ function solveTransformerSystem(params) {
       ratio2: endRatio,
       n1: endN1,
       n2: endN2,
-      polarity: 1,
+      polarity: pSign,
       loadClosed,
       realWorld,
       V1,
@@ -1665,7 +1665,7 @@ function solveTransformerSystem(params) {
   let VlineSend = E2a;
   let V1b = E2a;
   let E1b = E2a;
-  let E2b = cScale(E1b, ratio2);
+  let E2b = cScale(E1b, pSign * ratio2);
   let Icity = { re: 0, im: 0 };
   let Vcity = E2b;
 
@@ -1675,7 +1675,7 @@ function solveTransformerSystem(params) {
     VlineSend = cMul(Iline, ZlineAndT2);
     V1b = cMul(Iline, Zt2In);
     E1b = cSub(V1b, cMul(Iline, { re: r1b, im: xl1b }));
-    E2b = cScale(E1b, ratio2);
+    E2b = cScale(E1b, pSign * ratio2);
     if (loadClosed) {
       Icity = cDiv(E2b, { re: r2b + loadResistance, im: xl2b });
       Vcity = cScale(Icity, loadResistance);
@@ -1713,7 +1713,7 @@ function solveTransformerSystem(params) {
     ratio2,
     n1: n1a,
     n2: n2a,
-    polarity: 1,
+    polarity: pSign,
     loadClosed,
     realWorld,
     V1,
@@ -3089,9 +3089,17 @@ class TransformerScene3D {
       arrow.position.set(0, 1.35, 0.92);
       arrowGroup.add(arrow);
 
-      grp.add(pad, tank, arrowGroup);
+      // Dot-convention polarity markers (left back bushing fixed, right flips on phase inversion)
+      const dotGeo = new THREE.SphereGeometry(0.105, 12, 12);
+      const dotL = new THREE.Mesh(dotGeo, this.dotMat);
+      dotL.position.set(-0.65, 2.28, -0.58);
+      const dotR = new THREE.Mesh(dotGeo, this.dotMat);
+      dotR.position.set(0.65, 2.28, -0.58);
+
+      grp.add(pad, tank, arrowGroup, dotL, dotR);
       grp.userData.tankMat = darkMetalMat;
       grp.userData.arrow = arrow;
+      grp.userData.dotR = dotR;
       grp.userData.leftBushings = leftBushings;
       grp.userData.rightBushings = rightBushings;
       return grp;
@@ -3728,17 +3736,25 @@ class TransformerScene3D {
     const deliveryRatio = Math.min(1.15, sol.vCityRms / Math.max(1, sol.v1Rms));
     this.cityWindowMat.emissiveIntensity = this.state.loadClosed ? 0.15 + deliveryRatio * 1.1 : 0.1;
 
-    // Animated flux arrows on T1 & T2
+    // Animated flux arrows & polarity dots on T1 & T2
     const fluxVal = inst.fluxNorm;
+    const polSign = sol.polarity >= 0 ? 1 : -1;
     if (hasT1) {
       this.gridT1.userData.arrow.visible = true;
       this.gridT1.userData.arrow.scale.setScalar(0.35 + 0.65 * Math.abs(fluxVal));
       this.gridT1.userData.arrow.rotation.z = fluxVal >= 0 ? -Math.PI / 2 : Math.PI / 2;
+      if (this.gridT1.userData.dotR) {
+        const t1Inverted = mode === 'start-stepup' && polSign < 0;
+        this.gridT1.userData.dotR.position.z = t1Inverted ? 0.58 : -0.58;
+      }
     }
     if (hasT2) {
       this.gridT2.userData.arrow.visible = true;
       this.gridT2.userData.arrow.scale.setScalar(0.35 + 0.65 * Math.abs(fluxVal));
       this.gridT2.userData.arrow.rotation.z = fluxVal >= 0 ? -Math.PI / 2 : Math.PI / 2;
+      if (this.gridT2.userData.dotR) {
+        this.gridT2.userData.dotR.position.z = polSign < 0 ? 0.58 : -0.58;
+      }
     }
 
     // Current spheres separated by Section 1, Section 2, and Section 3
@@ -3750,7 +3766,7 @@ class TransformerScene3D {
     const iMaxGrid = Math.max(iSec1Peak, iSec2Peak, iSec3Peak, 0.5);
     const baseWorldSpeed = 7.2;
 
-    // Section 1 Spheres (Plant -> T1)
+    // Section 1 Spheres (Plant -> T1): opposite directions on parallel outgoing/return wires
     if (hasT1) {
       const iRel1 = iSec1Peak / iMaxGrid;
       const spd1 = THREE.MathUtils.clamp(Math.pow(Math.max(0.01, iRel1), 0.65), 0.1, 1.0);
@@ -3762,7 +3778,10 @@ class TransformerScene3D {
       for (let i = 0; i < this.sec1Spheres.length; i++) {
         const cIdx = i % 2;
         const idxInC = Math.floor(i / 2);
-        const u = (idxInC / per1 + this.sec1CurrentPhase) % 1;
+        const u =
+          cIdx === 0
+            ? (idxInC / per1 + this.sec1CurrentPhase) % 1
+            : (idxInC / per1 - this.sec1CurrentPhase + 2) % 1;
         this.sec1Curves[cIdx].getPointAt(u, _vec3);
         this.sec1Spheres[i].position.copy(_vec3);
         this.sec1Spheres[i].scale.setScalar(sScale1);
@@ -3770,7 +3789,7 @@ class TransformerScene3D {
       }
     }
 
-    // Section 2 Spheres (Transmission Line)
+    // Section 2 Spheres (Transmission Line): opposite directions on parallel outgoing/return wires
     const activeSec2Curves = this.sec2CurvesByMode[mode] || this.sec2CurvesByMode.both;
     const iRel2 = iSec2Peak / iMaxGrid;
     const spd2 = THREE.MathUtils.clamp(Math.pow(Math.max(0.01, iRel2), 0.65), 0.1, 1.0);
@@ -3782,14 +3801,17 @@ class TransformerScene3D {
     for (let i = 0; i < this.sec2Spheres.length; i++) {
       const cIdx = i % 2;
       const idxInC = Math.floor(i / 2);
-      const u = (idxInC / per2 + this.sec2CurrentPhase) % 1;
+      const u =
+        cIdx === 0
+          ? (idxInC / per2 + this.sec2CurrentPhase) % 1
+          : (idxInC / per2 - this.sec2CurrentPhase + 2) % 1;
       activeSec2Curves[cIdx].getPointAt(u, _vec3);
       this.sec2Spheres[i].position.copy(_vec3);
       this.sec2Spheres[i].scale.setScalar(sScale2);
       this.sec2Spheres[i].visible = this.state.loadClosed && sol.iLinePeak > 0.002;
     }
 
-    // Section 3 Spheres (T2 -> City)
+    // Section 3 Spheres (T2 -> City): opposite directions on parallel wires; reverses circulation when phase-inverted
     const activeSec3Curves = t2IsStepUp ? this.sec3CurvesSu : this.sec3CurvesSd;
     const iRel3 = iSec3Peak / iMaxGrid;
     const spd3 = THREE.MathUtils.clamp(Math.pow(Math.max(0.01, iRel3), 0.65), 0.1, 1.0);
@@ -3801,7 +3823,10 @@ class TransformerScene3D {
     for (let i = 0; i < this.sec3Spheres.length; i++) {
       const cIdx = i % 2;
       const idxInC = Math.floor(i / 2);
-      const u = (idxInC / per3 + this.sec3CurrentPhase) % 1;
+      const u =
+        cIdx === 0
+          ? (idxInC / per3 + this.sec3CurrentPhase) % 1
+          : (idxInC / per3 - this.sec3CurrentPhase + 2) % 1;
       activeSec3Curves[cIdx].getPointAt(u, _vec3);
       this.sec3Spheres[i].position.copy(_vec3);
       this.sec3Spheres[i].scale.setScalar(sScale3);
