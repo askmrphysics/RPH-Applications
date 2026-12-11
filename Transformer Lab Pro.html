@@ -1,0 +1,3513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transformer Lab — Standalone 3D Interactive Physics Simulation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg-app: #071122;
+      --bg-panel: #0b182e;
+      --bg-surface: #102240;
+      --bg-input: #091529;
+      --border: #1e3a63;
+      --text-primary: #e6f1ff;
+      --text-secondary: #9fb8db;
+      --text-muted: #6887b3;
+      --accent: #22d3ee;
+      --accent-text: #04121f;
+      --accent-soft: rgba(34, 211, 238, 0.14);
+      --danger: #fb7185;
+      --success: #34d399;
+      --warning: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background: var(--bg-app); color: var(--text-primary);
+    }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    #app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 14px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+      flex-shrink: 0; flex-wrap: nowrap; overflow-x: auto;
+    }
+    .brand { font-size: 16px; font-weight: 700; white-space: nowrap; letter-spacing: -0.01em; }
+    .hdr-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    select, button {
+      font-family: inherit; font-size: 12px; color: var(--text-primary);
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 10px; cursor: pointer; white-space: nowrap;
+    }
+    button:hover, select:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+    .seg { display: inline-flex; background: var(--bg-input); border: 1px solid var(--border); border-radius: 5px; padding: 2px; }
+    .seg button { border: none; background: transparent; padding: 4px 10px; color: var(--text-secondary); border-radius: 4px; }
+    .seg button.active { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+    main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    #stage-wrap { position: relative; flex: 1; min-height: 180px; overflow: hidden; }
+    #three-mount { width: 100%; height: 100%; }
+    #annotations-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .anno-tag {
+      position: absolute; transform: translate(-50%, -100%);
+      background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 5px; padding: 4px 8px; font-size: 11px; line-height: 1.3;
+      color: var(--text-primary); white-space: nowrap; pointer-events: none;
+      transform-origin: center bottom;
+    }
+    .anno-title { font-weight: 600; color: var(--accent); font-size: 10px; }
+    .stage-hint {
+      position: absolute; left: 12px; bottom: 10px; font-size: 11px;
+      color: var(--text-secondary); background: var(--bg-panel);
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 4px;
+      pointer-events: none;
+    }
+    .dock-toggle-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 14px; background: var(--bg-panel); border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border); font-size: 12px; flex-shrink: 0;
+    }
+    #deck {
+      display: grid; grid-template-columns: 1.15fr 0.85fr 1.25fr;
+      background: var(--bg-panel); height: 300px; flex-shrink: 0;
+    }
+    #deck.collapsed { display: none; }
+    .pane { padding: 10px 14px; overflow-y: auto; border-right: 1px solid var(--border); }
+    .pane:last-child { border-right: none; display: flex; flex-direction: column; overflow: hidden; }
+    .pane-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin: 0 0 8px 0; display: flex; justify-content: space-between; align-items: center; }
+    .ctrl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+    .ctrl-item { display: flex; flex-direction: column; gap: 3px; font-size: 11px; }
+    .ctrl-label { display: flex; justify-content: space-between; color: var(--text-secondary); }
+    .ctrl-label span.val { color: var(--text-primary); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .tele-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+    .tele-cell { padding: 5px 8px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 4px; }
+    .tele-k { font-size: 10px; color: var(--text-muted); }
+    .tele-v { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-top: 2px; }
+    .cro-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    .cro-channels { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+    .ch-btn { font-size: 10px; padding: 3px 7px; display: inline-flex; align-items: center; gap: 5px; border-radius: 4px; }
+    .ch-swatch { width: 10px; height: 3px; display: inline-block; }
+    .cro-canvas-wrap { flex: 1; min-height: 120px; position: relative; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+    #cro-canvas { width: 100%; height: 100%; display: block; }
+    .cro-popout {
+      position: fixed; right: 24px; bottom: 24px; width: 620px; height: 400px;
+      min-width: 380px; min-height: 260px; max-width: 92vw; max-height: 84vh;
+      background: var(--bg-panel); border: 1px solid var(--accent); border-radius: 6px;
+      z-index: 60; display: flex; flex-direction: column; padding: 10px;
+      resize: both; overflow: hidden; box-shadow: 0 18px 48px rgba(0,0,0,0.55);
+    }
+    .cro-popout-bar { cursor: move; user-select: none; padding-bottom: 6px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+    @media (max-width: 1100px) {
+      #deck { grid-template-columns: 1fr; height: auto; max-height: 46vh; overflow-y: auto; }
+      .pane { border-right: none; border-bottom: 1px solid var(--border); overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">Transformer Lab</div>
+    <div class="hdr-group">
+      <select id="scenario-select" aria-label="Application and Scenario"></select>
+      <div class="seg" role="group" aria-label="Physics Mode">
+        <button id="mode-ideal" class="active">Ideal Mode</button>
+        <button id="mode-real">Real-World Mode</button>
+      </div>
+    </div>
+    <div class="hdr-group">
+      <select id="theme-select" aria-label="Color Theme"></select>
+      <button id="btn-reset-cam">Reset Camera</button>
+      <button id="btn-fullscreen">Full Screen</button>
+      <button id="btn-download" class="primary">Download Standalone HTML</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="stage-wrap">
+      <div id="three-mount"></div>
+      <div id="annotations-layer"></div>
+      <div class="stage-hint" id="scenario-caption">Right-drag: Orbit · Left-drag: Pan · Scroll: Zoom</div>
+    </div>
+
+    <div class="dock-toggle-bar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button id="btn-play-pause">Pause</button>
+        <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-secondary);">
+          Phase <span id="lbl-phase" class="mono">0°</span>
+          <input id="sl-phase" type="range" min="0" max="360" step="1" value="0" style="width:130px;" />
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-secondary);">
+          Annotation Zoom <span id="lbl-mag" class="mono">1.0×</span>
+          <input id="sl-mag" type="range" min="1" max="3" step="0.1" value="1" style="width:90px;" />
+        </label>
+      </div>
+      <button id="btn-toggle-deck">Hide Controls</button>
+    </div>
+
+    <section id="deck">
+      <div class="pane lab-scroll" id="pane-controls">
+        <div class="pane-title"><span>Parameters &amp; Circuit Controls</span><button id="btn-opp-flux">Opposing Fluxes: Off</button></div>
+        <div id="grid-toggle-row" style="display:none;margin-bottom:8px;">
+          <div class="seg" style="width:100%;">
+            <button id="grid-xfmr-on" class="active" style="flex:1;">With Step-Up / Step-Down</button>
+            <button id="grid-xfmr-off" style="flex:1;">Direct Transmission (No Xfmrs)</button>
+          </div>
+        </div>
+        <div class="ctrl-grid" id="controls-grid"></div>
+      </div>
+
+      <div class="pane lab-scroll" id="pane-telemetry">
+        <div class="pane-title"><span>Live Telemetry</span><span id="eff-status" class="mono">100.0%</span></div>
+        <div class="tele-grid" id="telemetry-grid"></div>
+      </div>
+
+      <div class="pane" id="cro-dock-host">
+        <div id="cro-widget" style="display:flex;flex-direction:column;height:100%;">
+          <div class="cro-header" id="cro-drag-handle">
+            <span style="font-size:12px;font-weight:600;color:var(--text-secondary);">Cathode Ray Oscilloscope <span id="cro-scale-lbl" class="mono" style="font-size:10px;color:var(--text-muted);"></span></span>
+            <div style="display:flex;gap:4px;">
+              <button id="btn-cro-auto" style="padding:3px 7px;font-size:10px;">Auto Axes</button>
+              <button id="btn-cro-pop" style="padding:3px 7px;font-size:10px;">Pop Out</button>
+            </div>
+          </div>
+          <div class="cro-channels" id="cro-channels"></div>
+          <div class="cro-canvas-wrap">
+            <canvas id="cro-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const THEMES = [
+  {
+    id: 'blueprint',
+    name: 'Engineering Blueprint (Deep Navy & Cyan)',
+    isDark: true,
+    ui: {
+      bgApp: '#071122',
+      bgPanel: '#0b182e',
+      bgSurface: '#102240',
+      bgInput: '#091529',
+      border: '#1e3a63',
+      textPrimary: '#e6f1ff',
+      textSecondary: '#9fb8db',
+      textMuted: '#6887b3',
+      accent: '#22d3ee',
+      accentText: '#04121f',
+      accentSoft: 'rgba(34, 211, 238, 0.14)',
+      danger: '#fb7185',
+      success: '#34d399',
+      warning: '#fbbf24'
+    },
+    scene: {
+      bg: '#081428',
+      fog: '#081428',
+      floor: '#0b1a33',
+      gridMajor: '#1e4273',
+      gridMinor: '#12294a',
+      coreMetal: '#5d7699',
+      copperPrimary: '#e08b4f',
+      copperSecondary: '#f2a866',
+      fluxMain: '#22d3ee',
+      fluxOpp: '#f472b6',
+      leakage: '#38bdf8',
+      currentPrimary: '#38bdf8',
+      currentSecondary: '#fbbf24',
+      terminalBrass: '#eab308',
+      dotColor: '#22d3ee',
+      cityGlow: '#fde047'
+    },
+    cro: {
+      bg: '#040c18',
+      bezel: '#0e1f38',
+      grid: '#132f54',
+      gridCenter: '#255591',
+      axis: '#5f8cc7',
+      axisHighlight: '#22d3ee',
+      text: '#cbe2ff',
+      cursor: '#ffffff',
+      traces: {
+        v1: '#38bdf8',
+        e1: '#a78bfa',
+        v2: '#fbbf24',
+        v2b: '#fb7185',
+        flux: '#2dd4bf',
+        i1: '#60a5fa',
+        i2: '#f97316',
+        vGen: '#38bdf8',
+        vLine: '#f472b6',
+        vCity: '#34d399',
+        iLine: '#fbbf24',
+        flux1: '#22d3ee',
+        flux2: '#a78bfa'
+      }
+    }
+  },
+  {
+    id: 'dark-lab',
+    name: 'Dark Laboratory (Charcoal, Copper & Emerald)',
+    isDark: true,
+    ui: {
+      bgApp: '#111315',
+      bgPanel: '#171a1d',
+      bgSurface: '#1f2428',
+      bgInput: '#131619',
+      border: '#2d3339',
+      textPrimary: '#f1f5f9',
+      textSecondary: '#b2bcc7',
+      textMuted: '#788391',
+      accent: '#10b981',
+      accentText: '#052319',
+      accentSoft: 'rgba(16, 185, 129, 0.14)',
+      danger: '#ef4444',
+      success: '#10b981',
+      warning: '#f59e0b'
+    },
+    scene: {
+      bg: '#131619',
+      fog: '#131619',
+      floor: '#191d21',
+      gridMajor: '#30373e',
+      gridMinor: '#21262b',
+      coreMetal: '#6e7680',
+      copperPrimary: '#d97736',
+      copperSecondary: '#e89558',
+      fluxMain: '#10b981',
+      fluxOpp: '#f97316',
+      leakage: '#34d399',
+      currentPrimary: '#34d399',
+      currentSecondary: '#f59e0b',
+      terminalBrass: '#d4af37',
+      dotColor: '#10b981',
+      cityGlow: '#fcd34d'
+    },
+    cro: {
+      bg: '#090d0b',
+      bezel: '#1b2124',
+      grid: '#182b23',
+      gridCenter: '#2a4d3e',
+      axis: '#648f7b',
+      axisHighlight: '#10b981',
+      text: '#d1fae5',
+      cursor: '#f8fafc',
+      traces: {
+        v1: '#34d399',
+        e1: '#818cf8',
+        v2: '#f59e0b',
+        v2b: '#fb7185',
+        flux: '#22d3ee',
+        i1: '#6ee7b7',
+        i2: '#fb923c',
+        vGen: '#34d399',
+        vLine: '#fb7185',
+        vCity: '#f59e0b',
+        iLine: '#38bdf8',
+        flux1: '#10b981',
+        flux2: '#a78bfa'
+      }
+    }
+  },
+  {
+    id: 'daylight',
+    name: 'Clean Daylight Studio (Light Gray, Cobalt & Amber)',
+    isDark: false,
+    ui: {
+      bgApp: '#f1f5f9',
+      bgPanel: '#ffffff',
+      bgSurface: '#f8fafc',
+      bgInput: '#f1f5f9',
+      border: '#cbd5e1',
+      textPrimary: '#0f172a',
+      textSecondary: '#334155',
+      textMuted: '#64748b',
+      accent: '#2563eb',
+      accentText: '#ffffff',
+      accentSoft: 'rgba(37, 99, 235, 0.10)',
+      danger: '#dc2626',
+      success: '#059669',
+      warning: '#d97706'
+    },
+    scene: {
+      bg: '#e6ecf3',
+      fog: '#e6ecf3',
+      floor: '#dce3ec',
+      gridMajor: '#aebbc9',
+      gridMinor: '#cad4df',
+      coreMetal: '#64748b',
+      copperPrimary: '#c25e1e',
+      copperSecondary: '#d9772c',
+      fluxMain: '#0284c7',
+      fluxOpp: '#dc2626',
+      leakage: '#2563eb',
+      currentPrimary: '#2563eb',
+      currentSecondary: '#d97706',
+      terminalBrass: '#ca8a04',
+      dotColor: '#2563eb',
+      cityGlow: '#f59e0b'
+    },
+    cro: {
+      bg: '#0d1520',
+      bezel: '#334155',
+      grid: '#1e324a',
+      gridCenter: '#335780',
+      axis: '#7aa2cc',
+      axisHighlight: '#38bdf8',
+      text: '#e2e8f0',
+      cursor: '#ffffff',
+      traces: {
+        v1: '#60a5fa',
+        e1: '#c084fc',
+        v2: '#fbbf24',
+        v2b: '#fb7185',
+        flux: '#2dd4bf',
+        i1: '#93c5fd',
+        i2: '#f97316',
+        vGen: '#60a5fa',
+        vLine: '#f472b6',
+        vCity: '#fbbf24',
+        iLine: '#34d399',
+        flux1: '#38bdf8',
+        flux2: '#c084fc'
+      }
+    }
+  },
+  {
+    id: 'oscilloscope',
+    name: 'High-Contrast Oscilloscope (Pure Black, Phosphor Green & Yellow)',
+    isDark: true,
+    ui: {
+      bgApp: '#040604',
+      bgPanel: '#0a0f0a',
+      bgSurface: '#101810',
+      bgInput: '#070b07',
+      border: '#1f361f',
+      textPrimary: '#e2ffe2',
+      textSecondary: '#8ce08c',
+      textMuted: '#4e8a4e',
+      accent: '#39ff14',
+      accentText: '#031201',
+      accentSoft: 'rgba(57, 255, 20, 0.14)',
+      danger: '#ff4d4d',
+      success: '#39ff14',
+      warning: '#ffe600'
+    },
+    scene: {
+      bg: '#050805',
+      fog: '#050805',
+      floor: '#0a110a',
+      gridMajor: '#1e461e',
+      gridMinor: '#102610',
+      coreMetal: '#5a6b5a',
+      copperPrimary: '#cc7a29',
+      copperSecondary: '#e69933',
+      fluxMain: '#39ff14',
+      fluxOpp: '#ff3366',
+      leakage: '#00ffcc',
+      currentPrimary: '#39ff14',
+      currentSecondary: '#ffe600',
+      terminalBrass: '#ffd700',
+      dotColor: '#39ff14',
+      cityGlow: '#ffe600'
+    },
+    cro: {
+      bg: '#010401',
+      bezel: '#111a11',
+      grid: '#0f2b0f',
+      gridCenter: '#1f571f',
+      axis: '#4eb84e',
+      axisHighlight: '#ffe600',
+      text: '#b8ffb8',
+      cursor: '#ffffff',
+      traces: {
+        v1: '#39ff14',
+        e1: '#00e5ff',
+        v2: '#ffe600',
+        v2b: '#ff4d6d',
+        flux: '#00ffaa',
+        i1: '#80ff72',
+        i2: '#ff9900',
+        vGen: '#39ff14',
+        vLine: '#ff4d6d',
+        vCity: '#ffe600',
+        iLine: '#00e5ff',
+        flux1: '#39ff14',
+        flux2: '#00e5ff'
+      }
+    }
+  },
+  {
+    id: 'solarized',
+    name: 'Solarized Dark',
+    isDark: true,
+    ui: {
+      bgApp: '#002b36',
+      bgPanel: '#073642',
+      bgSurface: '#0b414f',
+      bgInput: '#00232c',
+      border: '#19505e',
+      textPrimary: '#fdf6e3',
+      textSecondary: '#93a1a1',
+      textMuted: '#657b83',
+      accent: '#2aa198',
+      accentText: '#001e26',
+      accentSoft: 'rgba(42, 161, 152, 0.16)',
+      danger: '#dc322f',
+      success: '#859900',
+      warning: '#b58900'
+    },
+    scene: {
+      bg: '#002731',
+      fog: '#002731',
+      floor: '#04303b',
+      gridMajor: '#185463',
+      gridMinor: '#0c3e4a',
+      coreMetal: '#657b83',
+      copperPrimary: '#cb4b16',
+      copperSecondary: '#dc682c',
+      fluxMain: '#2aa198',
+      fluxOpp: '#d33682',
+      leakage: '#268bd2',
+      currentPrimary: '#268bd2',
+      currentSecondary: '#b58900',
+      terminalBrass: '#b58900',
+      dotColor: '#2aa198',
+      cityGlow: '#eee8d5'
+    },
+    cro: {
+      bg: '#001e26',
+      bezel: '#073642',
+      grid: '#0c4352',
+      gridCenter: '#1b6478',
+      axis: '#839496',
+      axisHighlight: '#2aa198',
+      text: '#eee8d5',
+      cursor: '#fdf6e3',
+      traces: {
+        v1: '#268bd2',
+        e1: '#6c71c4',
+        v2: '#b58900',
+        v2b: '#dc322f',
+        flux: '#2aa198',
+        i1: '#859900',
+        i2: '#cb4b16',
+        vGen: '#268bd2',
+        vLine: '#d33682',
+        vCity: '#859900',
+        iLine: '#b58900',
+        flux1: '#2aa198',
+        flux2: '#6c71c4'
+      }
+    }
+  },
+  {
+    id: 'cyberpunk',
+    name: 'Cyberpunk Neon (Magenta, Electric Blue & Violet)',
+    isDark: true,
+    ui: {
+      bgApp: '#0b0618',
+      bgPanel: '#130b26',
+      bgSurface: '#1c1236',
+      bgInput: '#0f0820',
+      border: '#342163',
+      textPrimary: '#f5ebff',
+      textSecondary: '#c4b1e8',
+      textMuted: '#866db8',
+      accent: '#ec4899',
+      accentText: '#ffffff',
+      accentSoft: 'rgba(236, 72, 153, 0.16)',
+      danger: '#fb7185',
+      success: '#2dd4bf',
+      warning: '#facc15'
+    },
+    scene: {
+      bg: '#0c071b',
+      fog: '#0c071b',
+      floor: '#120b26',
+      gridMajor: '#42227a',
+      gridMinor: '#231342',
+      coreMetal: '#6e658f',
+      copperPrimary: '#d96b43',
+      copperSecondary: '#f08a5d',
+      fluxMain: '#00e5ff',
+      fluxOpp: '#ff2a85',
+      leakage: '#a855f7',
+      currentPrimary: '#00e5ff',
+      currentSecondary: '#ff2a85',
+      terminalBrass: '#facc15',
+      dotColor: '#ec4899',
+      cityGlow: '#f472b6'
+    },
+    cro: {
+      bg: '#070312',
+      bezel: '#180d30',
+      grid: '#28154d',
+      gridCenter: '#4b288f',
+      axis: '#936ce0',
+      axisHighlight: '#ff2a85',
+      text: '#f3e8ff',
+      cursor: '#ffffff',
+      traces: {
+        v1: '#00e5ff',
+        e1: '#a855f7',
+        v2: '#ff2a85',
+        v2b: '#facc15',
+        flux: '#2dd4bf',
+        i1: '#60a5fa',
+        i2: '#fb923c',
+        vGen: '#00e5ff',
+        vLine: '#ff2a85',
+        vCity: '#a855f7',
+        iLine: '#facc15',
+        flux1: '#00e5ff',
+        flux2: '#ff2a85'
+      }
+    }
+  },
+  {
+    id: 'industrial',
+    name: 'Industrial Steel & Warm Amber',
+    isDark: true,
+    ui: {
+      bgApp: '#18181b',
+      bgPanel: '#222226',
+      bgSurface: '#2b2b30',
+      bgInput: '#1c1c20',
+      border: '#3f3f46',
+      textPrimary: '#fafafa',
+      textSecondary: '#d4d4d8',
+      textMuted: '#8e8e98',
+      accent: '#f59e0b',
+      accentText: '#1c1100',
+      accentSoft: 'rgba(245, 158, 11, 0.16)',
+      danger: '#ef4444',
+      success: '#22c55e',
+      warning: '#f59e0b'
+    },
+    scene: {
+      bg: '#1a1b1e',
+      fog: '#1a1b1e',
+      floor: '#222327',
+      gridMajor: '#3f424a',
+      gridMinor: '#2d2f35',
+      coreMetal: '#7a808a',
+      copperPrimary: '#c96f2d',
+      copperSecondary: '#de8743',
+      fluxMain: '#f59e0b',
+      fluxOpp: '#38bdf8',
+      leakage: '#fbbf24',
+      currentPrimary: '#38bdf8',
+      currentSecondary: '#f59e0b',
+      terminalBrass: '#eab308',
+      dotColor: '#f59e0b',
+      cityGlow: '#fbbf24'
+    },
+    cro: {
+      bg: '#101012',
+      bezel: '#27272a',
+      grid: '#2e2b24',
+      gridCenter: '#574e38',
+      axis: '#a19882',
+      axisHighlight: '#f59e0b',
+      text: '#fef3c7',
+      cursor: '#ffffff',
+      traces: {
+        v1: '#fbbf24',
+        e1: '#60a5fa',
+        v2: '#34d399',
+        v2b: '#fb7185',
+        flux: '#38bdf8',
+        i1: '#f97316',
+        i2: '#a3e635',
+        vGen: '#fbbf24',
+        vLine: '#fb7185',
+        vCity: '#34d399',
+        iLine: '#38bdf8',
+        flux1: '#fbbf24',
+        flux2: '#60a5fa'
+      }
+    }
+  },
+  {
+    id: 'nordic',
+    name: 'Nordic Frost (Slate & Ice Blue)',
+    isDark: true,
+    ui: {
+      bgApp: '#1b222c',
+      bgPanel: '#232c38',
+      bgSurface: '#2b3645',
+      bgInput: '#1f2732',
+      border: '#3b495c',
+      textPrimary: '#eceff4',
+      textSecondary: '#cbd5e1',
+      textMuted: '#8899ad',
+      accent: '#7dd3fc',
+      accentText: '#0c2333',
+      accentSoft: 'rgba(125, 211, 252, 0.14)',
+      danger: '#f87171',
+      success: '#4ade80',
+      warning: '#fcd34d'
+    },
+    scene: {
+      bg: '#1d2530',
+      fog: '#1d2530',
+      floor: '#242e3b',
+      gridMajor: '#3e4e63',
+      gridMinor: '#2c3847',
+      coreMetal: '#7a8a9e',
+      copperPrimary: '#cc7a4b',
+      copperSecondary: '#e09165',
+      fluxMain: '#7dd3fc',
+      fluxOpp: '#f472b6',
+      leakage: '#a5f3fc',
+      currentPrimary: '#7dd3fc',
+      currentSecondary: '#fcd34d',
+      terminalBrass: '#eab308',
+      dotColor: '#7dd3fc',
+      cityGlow: '#fef08a'
+    },
+    cro: {
+      bg: '#111720',
+      bezel: '#273240',
+      grid: '#223142',
+      gridCenter: '#3b5675',
+      axis: '#8ba8c7',
+      axisHighlight: '#7dd3fc',
+      text: '#e2e8f0',
+      cursor: '#ffffff',
+      traces: {
+        v1: '#7dd3fc',
+        e1: '#c4b5fd',
+        v2: '#fcd34d',
+        v2b: '#fda4af',
+        flux: '#5eead4',
+        i1: '#93c5fd',
+        i2: '#fdba74',
+        vGen: '#7dd3fc',
+        vLine: '#f9a8d4',
+        vCity: '#86efac',
+        iLine: '#fcd34d',
+        flux1: '#7dd3fc',
+        flux2: '#c4b5fd'
+      }
+    }
+  },
+  {
+    id: 'textbook',
+    name: 'Classic Textbook Schematic (Paper White, Ink Black & Crimson)',
+    isDark: false,
+    ui: {
+      bgApp: '#f7f5f0',
+      bgPanel: '#ffffff',
+      bgSurface: '#f2efe9',
+      bgInput: '#faf8f5',
+      border: '#d6d0c4',
+      textPrimary: '#181614',
+      textSecondary: '#443e37',
+      textMuted: '#756c62',
+      accent: '#b91c1c',
+      accentText: '#ffffff',
+      accentSoft: 'rgba(185, 28, 28, 0.09)',
+      danger: '#b91c1c',
+      success: '#15803d',
+      warning: '#b45309'
+    },
+    scene: {
+      bg: '#efece4',
+      fog: '#efece4',
+      floor: '#e6e2d8',
+      gridMajor: '#bfb8aa',
+      gridMinor: '#d6d0c4',
+      coreMetal: '#52525b',
+      copperPrimary: '#b45309',
+      copperSecondary: '#d97706',
+      fluxMain: '#b91c1c',
+      fluxOpp: '#1d4ed8',
+      leakage: '#dc2626',
+      currentPrimary: '#1d4ed8',
+      currentSecondary: '#b91c1c',
+      terminalBrass: '#a16207',
+      dotColor: '#b91c1c',
+      cityGlow: '#f59e0b'
+    },
+    cro: {
+      bg: '#fcfbf7',
+      bezel: '#d6d0c4',
+      grid: '#e6e1d6',
+      gridCenter: '#bdb5a6',
+      axis: '#3f3a34',
+      axisHighlight: '#b91c1c',
+      text: '#181614',
+      cursor: '#181614',
+      traces: {
+        v1: '#1d4ed8',
+        e1: '#7e22ce',
+        v2: '#b91c1c',
+        v2b: '#c2410c',
+        flux: '#0f766e',
+        i1: '#0369a1',
+        i2: '#b45309',
+        vGen: '#1d4ed8',
+        vLine: '#b91c1c',
+        vCity: '#15803d',
+        iLine: '#b45309',
+        flux1: '#0f766e',
+        flux2: '#7e22ce'
+      }
+    }
+  },
+  {
+    id: 'accessibility',
+    name: 'High-Visibility Accessibility (Black, Gold & White)',
+    isDark: true,
+    ui: {
+      bgApp: '#000000',
+      bgPanel: '#0a0a0a',
+      bgSurface: '#141414',
+      bgInput: '#050505',
+      border: '#525252',
+      textPrimary: '#ffffff',
+      textSecondary: '#facc15',
+      textMuted: '#d4d4d4',
+      accent: '#facc15',
+      accentText: '#000000',
+      accentSoft: 'rgba(250, 204, 21, 0.20)',
+      danger: '#ff5555',
+      success: '#4ade80',
+      warning: '#facc15'
+    },
+    scene: {
+      bg: '#000000',
+      fog: '#000000',
+      floor: '#0d0d0d',
+      gridMajor: '#525252',
+      gridMinor: '#262626',
+      coreMetal: '#9ca3af',
+      copperPrimary: '#f59e0b',
+      copperSecondary: '#fbbf24',
+      fluxMain: '#facc15',
+      fluxOpp: '#38bdf8',
+      leakage: '#ffffff',
+      currentPrimary: '#ffffff',
+      currentSecondary: '#facc15',
+      terminalBrass: '#facc15',
+      dotColor: '#facc15',
+      cityGlow: '#facc15'
+    },
+    cro: {
+      bg: '#000000',
+      bezel: '#262626',
+      grid: '#262626',
+      gridCenter: '#737373',
+      axis: '#ffffff',
+      axisHighlight: '#facc15',
+      text: '#ffffff',
+      cursor: '#facc15',
+      traces: {
+        v1: '#ffffff',
+        e1: '#38bdf8',
+        v2: '#facc15',
+        v2b: '#fb7185',
+        flux: '#4ade80',
+        i1: '#93c5fd',
+        i2: '#fb923c',
+        vGen: '#ffffff',
+        vLine: '#fb7185',
+        vCity: '#facc15',
+        iLine: '#4ade80',
+        flux1: '#38bdf8',
+        flux2: '#facc15'
+      }
+    }
+  }
+];
+
+function getThemeById(id) {
+  return THEMES.find((t) => t.id === id) || THEMES[0];
+}
+
+
+const SCENARIOS = [
+  {
+    id: 'ideal-isolation',
+    name: '1. Fundamental Ideal Transformer (1:1 Isolation)',
+    shortName: '1:1 Isolation',
+    description:
+      'Pure back-EMF equilibrium (V₁ = -E₁), 90° magnetic flux lag, and unity power transfer.',
+    defaults: {
+      v1Peak: 170,
+      frequency: 50,
+      n1: 20,
+      n2: 20,
+      polarity: 1,
+      loadClosed: true,
+      loadResistance: 40,
+      realWorld: false,
+      gridTransformersEnabled: true,
+      lineResistance: 12
+    }
+  },
+  {
+    id: 'step-up',
+    name: '2. Step-Up Voltage Transformer (120V to 480V, 1:4)',
+    shortName: 'Step-Up (1:4)',
+    description:
+      'Increases output voltage 4× while stepping down output current 4× to conserve power (P_in = P_out).',
+    defaults: {
+      v1Peak: 170,
+      frequency: 60,
+      n1: 12,
+      n2: 48,
+      polarity: 1,
+      loadClosed: true,
+      loadResistance: 160,
+      realWorld: false,
+      gridTransformersEnabled: true,
+      lineResistance: 12
+    }
+  },
+  {
+    id: 'step-down',
+    name: '3. Step-Down Voltage Transformer (240V to 12V, 20:1)',
+    shortName: 'Step-Down (20:1)',
+    description:
+      'Steps down mains voltage (240 Vrms) to safe low voltage (12 Vrms) with 20× higher current capacity.',
+    defaults: {
+      v1Peak: 339.4,
+      frequency: 50,
+      n1: 100,
+      n2: 5,
+      polarity: 1,
+      loadClosed: true,
+      loadResistance: 6,
+      realWorld: false,
+      gridTransformersEnabled: true,
+      lineResistance: 12
+    }
+  },
+  {
+    id: 'phase-inversion',
+    name: '4. Phase Inversion & Center-Tapped Split Output',
+    shortName: 'Phase Inversion & Tap',
+    description:
+      'Demonstrates dot-convention polarity inversion (180° shift) and split center-tapped secondary outputs.',
+    defaults: {
+      v1Peak: 170,
+      frequency: 50,
+      n1: 20,
+      n2: 20,
+      polarity: -1,
+      loadClosed: true,
+      loadResistance: 35,
+      realWorld: false,
+      gridTransformersEnabled: true,
+      lineResistance: 12
+    }
+  },
+  {
+    id: 'power-grid',
+    name: '5. High-Voltage Power Transmission Grid (Dual-Transformer)',
+    shortName: 'Power Grid (Dual)',
+    description:
+      'Power Plant → Step-Up Transformer → Resistive Lines (R_line) → Step-Down Transformer → City Load.',
+    defaults: {
+      v1Peak: 339.4,
+      frequency: 50,
+      n1: 10,
+      n2: 100,
+      polarity: 1,
+      loadClosed: true,
+      loadResistance: 25,
+      realWorld: true,
+      gridTransformersEnabled: true,
+      lineResistance: 18
+    }
+  }
+];
+
+function cAdd(a, b) {
+  return { re: a.re + b.re, im: a.im + b.im };
+}
+function cSub(a, b) {
+  return { re: a.re - b.re, im: a.im - b.im };
+}
+function cMul(a, b) {
+  return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re };
+}
+function cDiv(a, b) {
+  const denom = b.re * b.re + b.im * b.im || 1e-12;
+  return {
+    re: (a.re * b.re + a.im * b.im) / denom,
+    im: (a.im * b.re - a.re * b.im) / denom
+  };
+}
+function cScale(a, s) {
+  return { re: a.re * s, im: a.im * s };
+}
+function cMag(a) {
+  return Math.hypot(a.re, a.im);
+}
+function cAng(a) {
+  return Math.atan2(a.im, a.re);
+}
+function evalPhasor(phasor, thetaRad) {
+  // v(t) = Re(Phasor * e^(j*theta)) = re*cos(theta) - im*sin(theta)
+  return phasor.re * Math.cos(thetaRad) - phasor.im * Math.sin(thetaRad);
+}
+
+/**
+ * Solves steady-state phasor circuit for single-transformer or dual-transformer grid.
+ */
+function solveTransformerSystem(params) {
+  const {
+    scenarioId,
+    v1Peak,
+    frequency,
+    n1,
+    n2,
+    polarity, // +1 (0 deg) or -1 (180 deg)
+    loadClosed,
+    loadResistance,
+    realWorld,
+    windingResistance, // base copper resistance slider (Ohms)
+    leakageInductance, // base leakage reactance slider (Ohms)
+    coreLossFactor, // 0..1 scale for hysteresis/eddy losses
+    gridTransformersEnabled,
+    lineResistance
+  } = params;
+
+  const omega = 2 * Math.PI * Math.max(1, frequency);
+  const ratio = n2 / Math.max(1, n1);
+  const pSign = polarity >= 0 ? 1 : -1;
+  const V1 = { re: v1Peak, im: 0 };
+  const SQRT2 = Math.SQRT2;
+
+  const isGrid = scenarioId === 'power-grid';
+  const isCenterTap = scenarioId === 'phase-inversion';
+
+  if (!isGrid) {
+    // Winding & core parameters
+    const r1 = realWorld ? windingResistance * (n1 / 20) * 0.6 : 0;
+    const r2 = realWorld ? windingResistance * (n2 / 20) * 0.6 : 0;
+    const xl1 = realWorld ? leakageInductance * (n1 / 20) * 0.5 : 0;
+    const xl2 = realWorld ? leakageInductance * (n2 / 20) * 0.5 : 0;
+
+    // Shunt magnetizing & core-loss admittance referred to primary
+    const xMagBase = 260 * Math.pow(n1 / 20, 1.3) * (frequency / 50);
+    const Bm = realWorld ? 1 / Math.max(40, xMagBase) : 0;
+    const Gc = realWorld ? (coreLossFactor * 0.0022 * Math.pow(frequency / 50, 0.3)) : 0;
+
+    const Y0 = { re: Gc, im: -Bm };
+    const Z1 = { re: r1, im: xl1 };
+
+    let YsecRef = { re: 0, im: 0 };
+    if (loadClosed) {
+      const ZsecTotal = { re: r2 + loadResistance, im: xl2 };
+      const invZsec = cDiv({ re: 1, im: 0 }, ZsecTotal);
+      YsecRef = cScale(invZsec, ratio * ratio);
+    }
+
+    const Yeq = cAdd(Y0, YsecRef);
+    const denom = cAdd({ re: 1, im: 0 }, cMul(Z1, Yeq));
+    const E1 = cDiv(V1, denom);
+    const I1 = cMul(E1, Yeq);
+    const I0 = cMul(E1, Y0);
+    const I1Load = cSub(I1, I0);
+
+    // Back-EMF opposes V1: e1(t) = -E1(t)
+    const E1Back = cScale(E1, -1);
+
+    // Flux: E1 = j * omega * N1 * Phi -> Phi = E1 / (j * omega * N1)
+    const Phi = cDiv(E1, { re: 0, im: omega * n1 }); // Webers peak
+
+    // Secondary induced EMF
+    const E2 = cScale(E1, pSign * ratio);
+    let I2 = { re: 0, im: 0 };
+    let V2 = E2;
+    if (loadClosed) {
+      const ZsecTotal = { re: r2 + loadResistance, im: xl2 };
+      I2 = cDiv(E2, ZsecTotal);
+      V2 = cScale(I2, loadResistance);
+    }
+
+    // Center tap split outputs (V2a = +V2/2, V2b = -V2/2)
+    const V2a = cScale(V2, 0.5);
+    const V2b = cScale(V2, -0.5);
+
+    const v1Rms = cMag(V1) / SQRT2;
+    const i1Rms = cMag(I1) / SQRT2;
+    const v2Rms = cMag(V2) / SQRT2;
+    const i2Rms = cMag(I2) / SQRT2;
+
+    const pIn = 0.5 * (V1.re * I1.re + V1.im * I1.im);
+    const pOut = loadClosed ? 0.5 * (V2.re * I2.re + V2.im * I2.im) : 0;
+    const pCopper =
+      0.5 * (I1.re * I1.re + I1.im * I1.im) * r1 +
+      0.5 * (I2.re * I2.re + I2.im * I2.im) * r2;
+    const pCore = 0.5 * (E1.re * E1.re + E1.im * E1.im) * Gc;
+    const pLoss = Math.max(0, pIn - pOut);
+    const efficiency = pIn > 1e-6 ? Math.min(100, Math.max(0, (pOut / pIn) * 100)) : 0;
+
+    // Phase difference between V2 and V1 in degrees (-180..180)
+    let phaseDiffDeg = ((cAng(V2) - cAng(V1)) * 180) / Math.PI;
+    while (phaseDiffDeg > 180) phaseDiffDeg -= 360;
+    while (phaseDiffDeg <= -180) phaseDiffDeg += 360;
+
+    const v1LagI1Deg = ((cAng(V1) - cAng(I1)) * 180) / Math.PI;
+
+    return {
+      isGrid: false,
+      isCenterTap,
+      omega,
+      ratio,
+      ratio1: ratio,
+      ratio2: 1,
+      n1,
+      n2,
+      polarity: pSign,
+      loadClosed,
+      realWorld,
+      // Phasors
+      V1,
+      E1,
+      E1Back,
+      Phi,
+      V2,
+      V2a,
+      V2b,
+      E2,
+      I1,
+      I0,
+      I1Load,
+      I2,
+      // Magnitudes & RMS
+      v1Peak: cMag(V1),
+      v1Rms,
+      e1Peak: cMag(E1Back),
+      e1Rms: cMag(E1Back) / SQRT2,
+      v2Peak: cMag(V2),
+      v2Rms,
+      vLinePeak: cMag(V2),
+      vLineRms: v2Rms,
+      vCityPeak: cMag(V2),
+      vCityRms: v2Rms,
+      i1Peak: cMag(I1),
+      i1Rms,
+      i0Peak: cMag(I0),
+      i2Peak: cMag(I2),
+      i2Rms,
+      iLinePeak: cMag(I2),
+      iLineRms: i2Rms,
+      phiPeakMwb: cMag(Phi) * 1000,
+      pIn,
+      pOut,
+      pCopper,
+      pCore,
+      pLoss,
+      pLineLoss: 0,
+      efficiency,
+      phaseDiffDeg,
+      v1LagI1Deg,
+      leakageIntensity: realWorld && loadClosed ? Math.min(1, (cMag(I2) * leakageInductance) / Math.max(20, cMag(V2))) : 0,
+      coreHeatIntensity: realWorld ? Math.min(1, pCore / 45) : 0,
+      lineHeatIntensity: 0
+    };
+  }
+
+  // =========================================================================
+  // DUAL-TRANSFORMER POWER TRANSMISSION GRID MODE
+  // =========================================================================
+  const n1a = n1;
+  const n2a = n2;
+  const ratio1 = n2a / Math.max(1, n1a); // Step-up T1
+  const ratio2 = 1 / Math.max(0.05, ratio1); // Matched Step-down T2
+
+  if (!gridTransformersEnabled) {
+    // Direct Transmission: Generator -> R_line -> City Load
+    const Ztotal = loadClosed ? { re: lineResistance + loadResistance, im: 0 } : null;
+    const Iline = loadClosed ? cDiv(V1, Ztotal) : { re: 0, im: 0 };
+    const Vcity = loadClosed ? cScale(Iline, loadResistance) : V1;
+    const VlineSend = V1;
+
+    const pIn = loadClosed ? 0.5 * (V1.re * Iline.re + V1.im * Iline.im) : 0;
+    const pOut = loadClosed ? 0.5 * (Vcity.re * Iline.re + Vcity.im * Iline.im) : 0;
+    const pLineLoss = loadClosed ? 0.5 * (Iline.re * Iline.re + Iline.im * Iline.im) * lineResistance : 0;
+    const efficiency = pIn > 1e-6 ? Math.min(100, Math.max(0, (pOut / pIn) * 100)) : 0;
+
+    return {
+      isGrid: true,
+      gridTransformersEnabled: false,
+      isCenterTap: false,
+      omega,
+      ratio: 1,
+      ratio1: 1,
+      ratio2: 1,
+      n1,
+      n2,
+      polarity: 1,
+      loadClosed,
+      realWorld,
+      V1,
+      E1: V1,
+      E1Back: cScale(V1, -1),
+      Phi: { re: 0, im: 0 },
+      Phi2: { re: 0, im: 0 },
+      V2: Vcity,
+      V2a: cScale(Vcity, 0.5),
+      V2b: cScale(Vcity, -0.5),
+      Vline: VlineSend,
+      Vcity,
+      I1: Iline,
+      I0: { re: 0, im: 0 },
+      I1Load: Iline,
+      I2: Iline,
+      Iline,
+      v1Peak: cMag(V1),
+      v1Rms: cMag(V1) / SQRT2,
+      e1Peak: cMag(V1),
+      e1Rms: cMag(V1) / SQRT2,
+      v2Peak: cMag(Vcity),
+      v2Rms: cMag(Vcity) / SQRT2,
+      vLinePeak: cMag(VlineSend),
+      vLineRms: cMag(VlineSend) / SQRT2,
+      vCityPeak: cMag(Vcity),
+      vCityRms: cMag(Vcity) / SQRT2,
+      i1Peak: cMag(Iline),
+      i1Rms: cMag(Iline) / SQRT2,
+      i0Peak: 0,
+      i2Peak: cMag(Iline),
+      i2Rms: cMag(Iline) / SQRT2,
+      iLinePeak: cMag(Iline),
+      iLineRms: cMag(Iline) / SQRT2,
+      phiPeakMwb: 0,
+      pIn,
+      pOut,
+      pCopper: 0,
+      pCore: 0,
+      pLineLoss,
+      pLoss: pLineLoss,
+      efficiency,
+      phaseDiffDeg: 0,
+      v1LagI1Deg: 0,
+      leakageIntensity: 0,
+      coreHeatIntensity: 0,
+      lineHeatIntensity: Math.min(1, pLineLoss / Math.max(50, (v1Peak * v1Peak) / (4 * Math.max(1, loadResistance))))
+    };
+  }
+
+  // With Step-Up (T1) and Step-Down (T2) Transformers
+  const r1a = realWorld ? windingResistance * 0.25 : 0;
+  const r2a = realWorld ? windingResistance * ratio1 * 0.15 : 0;
+  const xl1a = realWorld ? leakageInductance * 0.2 : 0;
+  const xl2a = realWorld ? leakageInductance * ratio1 * 0.15 : 0;
+
+  const r1b = r2a;
+  const r2b = r1a;
+  const xl1b = xl2a;
+  const xl2b = xl1a;
+
+  const Gc1 = realWorld ? coreLossFactor * 0.0012 : 0;
+  const Bm1 = realWorld ? 0.0028 : 0;
+  const Y01 = { re: Gc1, im: -Bm1 };
+
+  const Gc2 = realWorld ? coreLossFactor * 0.0012 / (ratio1 * ratio1) : 0;
+  const Bm2 = realWorld ? 0.0028 / (ratio1 * ratio1) : 0;
+  const Y02 = { re: Gc2, im: -Bm2 };
+
+  // Solve T2 input impedance seen by line
+  let Ysec2Ref = { re: 0, im: 0 };
+  if (loadClosed) {
+    const Zload2 = { re: r2b + loadResistance, im: xl2b };
+    Ysec2Ref = cScale(cDiv({ re: 1, im: 0 }, Zload2), ratio2 * ratio2);
+  }
+  const Yt2In = cAdd(Y02, Ysec2Ref);
+  const Zt2In = cAdd({ re: r1b, im: xl1b }, cDiv({ re: 1, im: 0 }, Yt2In));
+
+  // Line + T2 impedance seen by T1 secondary
+  const ZlineAndT2 = cAdd({ re: lineResistance, im: realWorld ? lineResistance * 0.08 : 0 }, Zt2In);
+  const Zsec1Total = cAdd({ re: r2a, im: xl2a }, ZlineAndT2);
+  const Ysec1Ref = cScale(cDiv({ re: 1, im: 0 }, Zsec1Total), ratio1 * ratio1);
+
+  const Yt1In = cAdd(Y01, Ysec1Ref);
+  const Z1a = { re: r1a, im: xl1a };
+  const E1a = cDiv(V1, cAdd({ re: 1, im: 0 }, cMul(Z1a, Yt1In)));
+  const I1a = cMul(E1a, Yt1In);
+  const I01 = cMul(E1a, Y01);
+
+  const E2a = cScale(E1a, ratio1);
+  const Iline = cDiv(E2a, Zsec1Total);
+  const VlineSend = cMul(Iline, ZlineAndT2);
+
+  // T2 primary voltage & EMF
+  const V1b = cMul(Iline, Zt2In);
+  const E1b = cSub(V1b, cMul(Iline, { re: r1b, im: xl1b }));
+  const E2b = cScale(E1b, ratio2);
+
+  let Icity = { re: 0, im: 0 };
+  let Vcity = E2b;
+  if (loadClosed) {
+    Icity = cDiv(E2b, { re: r2b + loadResistance, im: xl2b });
+    Vcity = cScale(Icity, loadResistance);
+  }
+
+  const Phi1 = cDiv(E1a, { re: 0, im: omega * n1a });
+  const Phi2 = cDiv(E1b, { re: 0, im: omega * n2a });
+
+  const pIn = 0.5 * (V1.re * I1a.re + V1.im * I1a.im);
+  const pOut = loadClosed ? 0.5 * (Vcity.re * Icity.re + Vcity.im * Icity.im) : 0;
+  const pLineLoss = 0.5 * (Iline.re * Iline.re + Iline.im * Iline.im) * lineResistance;
+  const pCore =
+    0.5 * (E1a.re * E1a.re + E1a.im * E1a.im) * Gc1 +
+    0.5 * (E1b.re * E1b.re + E1b.im * E1b.im) * Gc2;
+  const pLoss = Math.max(0, pIn - pOut);
+  const pCopper = Math.max(0, pLoss - pLineLoss - pCore);
+  const efficiency = pIn > 1e-6 ? Math.min(100, Math.max(0, (pOut / pIn) * 100)) : 0;
+
+  let phaseDiffDeg = ((cAng(Vcity) - cAng(V1)) * 180) / Math.PI;
+  while (phaseDiffDeg > 180) phaseDiffDeg -= 360;
+  while (phaseDiffDeg <= -180) phaseDiffDeg += 360;
+
+  // Baseline unstepped reference loss for visual heat normalization
+  const iRef = v1Peak / Math.max(1, lineResistance + loadResistance);
+  const pRefHeat = 0.5 * iRef * iRef * lineResistance;
+
+  return {
+    isGrid: true,
+    gridTransformersEnabled: true,
+    isCenterTap: false,
+    omega,
+    ratio: ratio1,
+    ratio1,
+    ratio2,
+    n1: n1a,
+    n2: n2a,
+    polarity: 1,
+    loadClosed,
+    realWorld,
+    V1,
+    E1: E1a,
+    E1Back: cScale(E1a, -1),
+    Phi: Phi1,
+    Phi2,
+    V2: Vcity,
+    V2a: cScale(Vcity, 0.5),
+    V2b: cScale(Vcity, -0.5),
+    Vline: VlineSend,
+    Vcity,
+    I1: I1a,
+    I0: I01,
+    I1Load: cSub(I1a, I01),
+    I2: Icity,
+    Iline,
+    v1Peak: cMag(V1),
+    v1Rms: cMag(V1) / SQRT2,
+    e1Peak: cMag(E1a),
+    e1Rms: cMag(E1a) / SQRT2,
+    v2Peak: cMag(Vcity),
+    v2Rms: cMag(Vcity) / SQRT2,
+    vLinePeak: cMag(VlineSend),
+    vLineRms: cMag(VlineSend) / SQRT2,
+    vCityPeak: cMag(Vcity),
+    vCityRms: cMag(Vcity) / SQRT2,
+    i1Peak: cMag(I1a),
+    i1Rms: cMag(I1a) / SQRT2,
+    i0Peak: cMag(I01),
+    i2Peak: cMag(Icity),
+    i2Rms: cMag(Icity) / SQRT2,
+    iLinePeak: cMag(Iline),
+    iLineRms: cMag(Iline) / SQRT2,
+    phiPeakMwb: cMag(Phi1) * 1000,
+    pIn,
+    pOut,
+    pCopper,
+    pCore,
+    pLineLoss,
+    pLoss,
+    efficiency,
+    phaseDiffDeg,
+    v1LagI1Deg: ((cAng(V1) - cAng(I1a)) * 180) / Math.PI,
+    leakageIntensity: realWorld && loadClosed ? Math.min(1, (cMag(Icity) * leakageInductance) / Math.max(20, cMag(Vcity))) : 0,
+    coreHeatIntensity: realWorld ? Math.min(1, pCore / 45) : 0,
+    lineHeatIntensity: Math.min(1, pLineLoss / Math.max(15, pRefHeat))
+  };
+}
+
+/**
+ * Evaluates instantaneous scalar values at electrical phase thetaRad (0..2*PI).
+ */
+function evaluateInstantaneous(sol, thetaRad) {
+  return {
+    v1: evalPhasor(sol.V1, thetaRad),
+    e1: evalPhasor(sol.E1Back, thetaRad),
+    v2: evalPhasor(sol.V2, thetaRad),
+    v2a: evalPhasor(sol.V2a, thetaRad),
+    v2b: evalPhasor(sol.V2b, thetaRad),
+    fluxMwb: evalPhasor(sol.Phi, thetaRad) * 1000,
+    fluxNorm:
+      sol.phiPeakMwb > 1e-9
+        ? (evalPhasor(sol.Phi, thetaRad) * 1000) / sol.phiPeakMwb
+        : Math.sin(thetaRad),
+    i1: evalPhasor(sol.I1, thetaRad),
+    i0: evalPhasor(sol.I0, thetaRad),
+    i1Load: evalPhasor(sol.I1Load, thetaRad),
+    i2: evalPhasor(sol.I2, thetaRad),
+    // Grid extras
+    vGen: evalPhasor(sol.V1, thetaRad),
+    vLine: sol.Vline ? evalPhasor(sol.Vline, thetaRad) : evalPhasor(sol.V2, thetaRad),
+    vCity: sol.Vcity ? evalPhasor(sol.Vcity, thetaRad) : evalPhasor(sol.V2, thetaRad),
+    iLine: sol.Iline ? evalPhasor(sol.Iline, thetaRad) : evalPhasor(sol.I2, thetaRad),
+    flux2Mwb: sol.Phi2 ? evalPhasor(sol.Phi2, thetaRad) * 1000 : 0
+  };
+}
+
+
+
+
+const SINGLE_CHANNELS = [
+  { id: 'v1', label: 'V₁ Input', unit: 'V', traceKey: 'v1', defaultOn: true, centerTapOnly: false },
+  { id: 'e1', label: 'E₁ Back-EMF', unit: 'V', traceKey: 'e1', defaultOn: true, centerTapOnly: false },
+  { id: 'v2', label: 'V₂ Output', unit: 'V', traceKey: 'v2', defaultOn: true, centerTapOnly: false },
+  { id: 'v2b', label: 'V₂b Inverted Tap', unit: 'V', traceKey: 'v2b', defaultOn: false, centerTapOnly: true },
+  { id: 'flux', label: 'Φ Core Flux', unit: 'mWb', traceKey: 'flux', defaultOn: true, centerTapOnly: false },
+  { id: 'i1', label: 'I₁ Primary', unit: 'A', traceKey: 'i1', defaultOn: false, centerTapOnly: false },
+  { id: 'i2', label: 'I₂ Secondary', unit: 'A', traceKey: 'i2', defaultOn: false, centerTapOnly: false }
+];
+
+const GRID_CHANNELS = [
+  { id: 'vGen', label: 'V_gen (T₁ In)', unit: 'V', traceKey: 'vGen', defaultOn: true, centerTapOnly: false },
+  { id: 'vLine', label: 'V_line (HV Bus)', unit: 'V', traceKey: 'vLine', defaultOn: true, centerTapOnly: false },
+  { id: 'vCity', label: 'V_city (T₂ Out)', unit: 'V', traceKey: 'vCity', defaultOn: true, centerTapOnly: false },
+  { id: 'iLine', label: 'I_line (Line Amps)', unit: 'A', traceKey: 'iLine', defaultOn: false, centerTapOnly: false },
+  { id: 'flux1', label: 'Φ₁ (Step-Up Core)', unit: 'mWb', traceKey: 'flux1', defaultOn: false, centerTapOnly: false },
+  { id: 'flux2', label: 'Φ₂ (Step-Down Core)', unit: 'mWb', traceKey: 'flux2', defaultOn: false, centerTapOnly: false }
+];
+
+class OscilloscopeCRO {
+  constructor(canvasEl, initialThemeId, onScaleChange) {
+    this.canvas = canvasEl;
+    this.ctx = canvasEl.getContext('2d');
+    this.theme = getThemeById(initialThemeId);
+    this.onScaleChange = onScaleChange;
+
+    // Axis scales: yVoltsPerDiv & cyclesShown (X axis)
+    this.vDiv = 100; // Volts per major vertical division (4 divisions +/-)
+    this.cyclesShown = 2.0; // Total AC cycles across 10 horizontal divisions
+
+    // Axis hover & drag state
+    this.hoverAxis = null; // 'y' | 'x' | null
+    this.dragAxis = null;
+    this.dragStartPos = { x: 0, y: 0 };
+    this.dragStartVal = 0;
+
+    this.lastSolution = null;
+    this.lastTheta = 0;
+    this.lastFreq = 50;
+    this.lastEnabled = {};
+
+    this._bindEvents();
+  }
+
+  setCanvas(canvasEl) {
+    if (!canvasEl || canvasEl === this.canvas) return;
+    this.dispose();
+    this.canvas = canvasEl;
+    this.ctx = canvasEl.getContext('2d');
+    this._bindEvents();
+    this.redraw();
+  }
+
+  setTheme(themeId) {
+    this.theme = getThemeById(themeId);
+    this.redraw();
+  }
+
+  autoScale(solution) {
+    if (!solution) return;
+    const peakV = solution.isGrid
+      ? Math.max(solution.v1Peak, solution.vLinePeak || 0, solution.vCityPeak || 0, 50)
+      : Math.max(solution.v1Peak, solution.v2Peak, 50);
+    // Fit comfortably within 3.4 vertical divisions
+    const rawDiv = peakV / 3.4;
+    const niceSteps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
+    const picked = niceSteps.find((s) => s >= rawDiv) || Math.ceil(rawDiv / 100) * 100;
+    this.vDiv = picked;
+    this.cyclesShown = 2.0;
+    if (this.onScaleChange) this.onScaleChange({ vDiv: this.vDiv, cyclesShown: this.cyclesShown });
+    this.redraw();
+  }
+
+  resetAxes(solution) {
+    this.autoScale(solution || this.lastSolution);
+  }
+
+  _getLayout(w, h) {
+    const padL = 56;
+    const padR = 16;
+    const padT = 18;
+    const padB = 30;
+    const plotW = Math.max(80, w - padL - padR);
+    const plotH = Math.max(60, h - padT - padB);
+    const midY = padT + plotH * 0.5;
+    // Place Y-axis at left edge of plot + central crosshairs
+    const yAxisX = padL;
+    return { padL, padR, padT, padB, plotW, plotH, midY, yAxisX };
+  }
+
+  _hitTestAxis(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const { padL, plotW, padT, plotH, midY, yAxisX } = this._getLayout(rect.width, rect.height);
+
+    const nearYAxis = Math.abs(x - yAxisX) <= 18 && y >= padT - 6 && y <= padT + plotH + 6;
+    const nearXAxis = Math.abs(y - midY) <= 16 && x >= padL && x <= padL + plotW;
+
+    if (nearYAxis) return 'y';
+    if (nearXAxis) return 'x';
+    return null;
+  }
+
+  _bindEvents() {
+    this._onPointerMove = (e) => {
+      if (this.dragAxis) {
+        const dx = e.clientX - this.dragStartPos.x;
+        const dy = e.clientY - this.dragStartPos.y;
+        if (this.dragAxis === 'y') {
+          // Dragging down increases V/div (zoom out vertically); dragging up decreases V/div (zoom in)
+          const factor = Math.exp(dy * 0.008);
+          this.vDiv = Math.max(1, Math.min(20000, this.dragStartVal * factor));
+        } else if (this.dragAxis === 'x') {
+          // Dragging right compresses waveforms (more cycles); dragging left expands waveforms
+          const factor = Math.exp(dx * 0.006);
+          this.cyclesShown = Math.max(0.5, Math.min(8.0, this.dragStartVal * factor));
+        }
+        if (this.onScaleChange) {
+          this.onScaleChange({ vDiv: this.vDiv, cyclesShown: this.cyclesShown });
+        }
+        this.redraw();
+        return;
+      }
+
+      const hit = this._hitTestAxis(e.clientX, e.clientY);
+      if (hit !== this.hoverAxis) {
+        this.hoverAxis = hit;
+        this.canvas.style.cursor = hit === 'y' ? 'ns-resize' : hit === 'x' ? 'ew-resize' : 'crosshair';
+        this.redraw();
+      }
+    };
+
+    this._onPointerDown = (e) => {
+      const hit = this._hitTestAxis(e.clientX, e.clientY);
+      if (!hit) return;
+      this.dragAxis = hit;
+      this.dragStartPos = { x: e.clientX, y: e.clientY };
+      this.dragStartVal = hit === 'y' ? this.vDiv : this.cyclesShown;
+      this.canvas.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    };
+
+    this._onPointerUp = (e) => {
+      if (this.dragAxis) {
+        this.dragAxis = null;
+        if (this.canvas.hasPointerCapture(e.pointerId)) {
+          this.canvas.releasePointerCapture(e.pointerId);
+        }
+        this.redraw();
+      }
+    };
+
+    this._onPointerLeave = () => {
+      if (!this.dragAxis && this.hoverAxis) {
+        this.hoverAxis = null;
+        this.canvas.style.cursor = 'crosshair';
+        this.redraw();
+      }
+    };
+
+    this.canvas.addEventListener('pointermove', this._onPointerMove);
+    this.canvas.addEventListener('pointerdown', this._onPointerDown);
+    this.canvas.addEventListener('pointerup', this._onPointerUp);
+    this.canvas.addEventListener('pointerleave', this._onPointerLeave);
+  }
+
+  render(solution, thetaRad, frequency, enabledMap) {
+    this.lastSolution = solution;
+    this.lastTheta = thetaRad;
+    this.lastFreq = frequency;
+    this.lastEnabled = enabledMap;
+    this.redraw();
+  }
+
+  redraw() {
+    const canvas = this.canvas;
+    const ctx = this.ctx;
+    if (!canvas || !ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (w <= 0 || h <= 0) return;
+
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    const cro = this.theme.cro;
+    const { padL, padT, plotW, plotH, midY, yAxisX } = this._getLayout(w, h);
+
+    // Background CRT phosphor surface
+    ctx.fillStyle = cro.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // 10x8 Graticule Grid
+    const cols = 10;
+    const rows = 8;
+    const dx = plotW / cols;
+    const dy = plotH / rows;
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = cro.grid;
+    for (let c = 0; c <= cols; c++) {
+      const gx = padL + c * dx;
+      ctx.beginPath();
+      ctx.moveTo(gx, padT);
+      ctx.lineTo(gx, padT + plotH);
+      ctx.stroke();
+    }
+    for (let r = 0; r <= rows; r++) {
+      const gy = padT + r * dy;
+      ctx.beginPath();
+      ctx.moveTo(padL, gy);
+      ctx.lineTo(padL + plotW, gy);
+      ctx.stroke();
+    }
+
+    // Center X crosshair & Y axis
+    const activeX = this.hoverAxis === 'x' || this.dragAxis === 'x';
+    const activeY = this.hoverAxis === 'y' || this.dragAxis === 'y';
+
+    // X-axis zero line
+    if (activeX) {
+      ctx.fillStyle = cro.axisHighlight;
+      ctx.globalAlpha = 0.14;
+      ctx.fillRect(padL, midY - 10, plotW, 20);
+      ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = activeX ? cro.axisHighlight : cro.gridCenter;
+    ctx.lineWidth = activeX ? 2.5 : 1.3;
+    ctx.beginPath();
+    ctx.moveTo(padL, midY);
+    ctx.lineTo(padL + plotW, midY);
+    ctx.stroke();
+
+    // Y-axis line (at left plot border)
+    if (activeY) {
+      ctx.fillStyle = cro.axisHighlight;
+      ctx.globalAlpha = 0.14;
+      ctx.fillRect(yAxisX - 14, padT, 28, plotH);
+      ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = activeY ? cro.axisHighlight : cro.axis;
+    ctx.lineWidth = activeY ? 2.5 : 1.4;
+    ctx.beginPath();
+    ctx.moveTo(yAxisX, padT);
+    ctx.lineTo(yAxisX, padT + plotH);
+    ctx.stroke();
+
+    // Sub-ticks along central crosshairs
+    ctx.strokeStyle = cro.gridCenter;
+    ctx.lineWidth = 1;
+    const midX = padL + plotW * 0.5;
+    for (let i = 0; i <= 40; i++) {
+      const tx = padL + (i / 40) * plotW;
+      ctx.beginPath();
+      ctx.moveTo(tx, midY - 3);
+      ctx.lineTo(tx, midY + 3);
+      ctx.stroke();
+    }
+    for (let i = 0; i <= 32; i++) {
+      const ty = padT + (i / 32) * plotH;
+      ctx.beginPath();
+      ctx.moveTo(midX - 3, ty);
+      ctx.lineTo(midX + 3, ty);
+      ctx.stroke();
+    }
+
+    // Numeric Axis Labels (Y: Volts, X: Time in ms)
+    ctx.font = '500 10px "IBM Plex Mono", monospace';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = activeY ? cro.axisHighlight : cro.text;
+    for (let r = 0; r <= rows; r += 2) {
+      const gy = padT + r * dy;
+      const divOffset = 4 - r; // +4 down to -4
+      const vVal = divOffset * this.vDiv;
+      const lbl =
+        Math.abs(vVal) >= 1000
+          ? `${(vVal / 1000).toFixed(1)}kV`
+          : `${Math.round(vVal)}V`;
+      ctx.fillText(lbl, yAxisX - 6, gy);
+    }
+
+    // X-axis Time labels (ms)
+    const periodMs = 1000 / Math.max(1, this.lastFreq);
+    const totalMs = this.cyclesShown * periodMs;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = activeX ? cro.axisHighlight : cro.text;
+    for (let c = 0; c <= cols; c += 2) {
+      const gx = padL + c * dx;
+      const tMs = (c / cols) * totalMs;
+      ctx.fillText(`${tMs.toFixed(1)}ms`, gx, padT + plotH + 6);
+    }
+
+    // Plot Waveforms inside clip rect
+    const sol = this.lastSolution;
+    if (sol) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padL, padT, plotW, plotH);
+      ctx.clip();
+
+      const totalRad = this.cyclesShown * Math.PI * 2;
+      // Scroll window smoothly or keep 0..totalRad synced with phase cursor
+      // Using fixed 0..totalRad with a live moving phase cursor makes phase lag crystal-clear!
+      const vToY = (volts) => midY - (volts / (this.vDiv * 4)) * (plotH * 0.5);
+
+      const channels = sol.isGrid ? GRID_CHANNELS : SINGLE_CHANNELS;
+      const iPeakRef = sol.isGrid
+        ? Math.max(0.5, sol.iLinePeak || 1)
+        : Math.max(0.5, sol.i1Peak, sol.i2Peak);
+      const fluxPeakRef = Math.max(0.1, sol.phiPeakMwb || 1);
+
+      const samples = Math.max(180, Math.round(plotW));
+
+      for (const ch of channels) {
+        if (!this.lastEnabled[ch.id]) continue;
+        if (ch.centerTapOnly && !sol.isCenterTap) continue;
+
+        ctx.strokeStyle = cro.traces[ch.traceKey] || '#ffffff';
+        ctx.lineWidth = ch.id === 'v1' || ch.id === 'v2' || ch.id === 'vGen' || ch.id === 'vCity' ? 2.2 : 1.7;
+        ctx.setLineDash(ch.id === 'e1' || ch.id === 'flux' || ch.id === 'flux1' || ch.id === 'flux2' ? [5, 3] : []);
+        ctx.beginPath();
+
+        for (let s = 0; s <= samples; s++) {
+          const frac = s / samples;
+          const th = frac * totalRad;
+          const inst = evaluateInstantaneous(sol, th);
+
+          let yVal = 0;
+          if (ch.unit === 'V') {
+            yVal = inst[ch.id];
+          } else if (ch.unit === 'mWb') {
+            const rawMwb = ch.id === 'flux2' ? inst.flux2Mwb : inst.fluxMwb;
+            // Scale flux nicely to +/- 2.6 divisions so phase lag is super clear
+            yVal = (rawMwb / fluxPeakRef) * (this.vDiv * 2.6);
+          } else if (ch.unit === 'A') {
+            const rawA = inst[ch.id];
+            yVal = (rawA / iPeakRef) * (this.vDiv * 2.2);
+          }
+
+          const px = padL + frac * plotW;
+          const py = vToY(yVal);
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Live synchronized phase cursor
+      const cursorPhase = ((this.lastTheta % totalRad) + totalRad) % totalRad;
+      const cursorX = padL + (cursorPhase / totalRad) * plotW;
+      ctx.strokeStyle = cro.cursor;
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(cursorX, padT);
+      ctx.lineTo(cursorX, padT + plotH);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Highlight dots at cursor intersection
+      const instNow = evaluateInstantaneous(sol, cursorPhase);
+      for (const ch of channels) {
+        if (!this.lastEnabled[ch.id]) continue;
+        if (ch.centerTapOnly && !sol.isCenterTap) continue;
+        let yVal = 0;
+        if (ch.unit === 'V') yVal = instNow[ch.id];
+        else if (ch.unit === 'mWb') {
+          const rawMwb = ch.id === 'flux2' ? instNow.flux2Mwb : instNow.fluxMwb;
+          yVal = (rawMwb / fluxPeakRef) * (this.vDiv * 2.6);
+        } else if (ch.unit === 'A') {
+          yVal = (instNow[ch.id] / iPeakRef) * (this.vDiv * 2.2);
+        }
+        ctx.fillStyle = cro.traces[ch.traceKey] || '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cursorX, vToY(yVal), 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // Hover/drag feedback badge directly on canvas when axis is highlighted
+    if (activeY || activeX) {
+      const msg = activeY
+        ? `Y-Axis: ${this.vDiv >= 1000 ? (this.vDiv / 1000).toFixed(2) + ' kV' : this.vDiv.toFixed(1) + ' V'}/div · Drag vertically`
+        : `X-Axis: ${((this.cyclesShown * periodMs) / 10).toFixed(2)} ms/div · Drag horizontally`;
+      ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+      const tw = ctx.measureText(msg).width;
+      const bx = padL + 10;
+      const by = padT + 8;
+      ctx.fillStyle = cro.bezel;
+      ctx.fillRect(bx, by, tw + 16, 22);
+      ctx.strokeStyle = cro.axisHighlight;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx, by, tw + 16, 22);
+      ctx.fillStyle = cro.axisHighlight;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(msg, bx + 8, by + 11);
+    }
+
+    ctx.restore();
+  }
+
+  dispose() {
+    this.canvas.removeEventListener('pointermove', this._onPointerMove);
+    this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+    this.canvas.removeEventListener('pointerup', this._onPointerUp);
+    this.canvas.removeEventListener('pointerleave', this._onPointerLeave);
+  }
+}
+
+
+
+// Pre-allocated math helpers for zero GC inside animation loop
+const _vec3 = new THREE.Vector3();
+const _vec3b = new THREE.Vector3();
+const _vec3c = new THREE.Vector3();
+const _tangent = new THREE.Vector3();
+const _up = new THREE.Vector3(0, 1, 0);
+const _quat = new THREE.Quaternion();
+const _colorA = new THREE.Color();
+const _colorB = new THREE.Color();
+
+function detectSoftwareWebGL() {
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    if (!gl) return true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+    const gpu = String(gl.getParameter(param) || '');
+    const lose = gl.getExtension('WEBGL_lose_context');
+    if (lose) lose.loseContext();
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+  } catch {
+    return false;
+  }
+}
+
+function createLabGridTexture(bgHex, majorHex, minorHex) {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = bgHex;
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.strokeStyle = minorHex;
+  ctx.lineWidth = 1;
+  const step = size / 8;
+  for (let i = 0; i <= 8; i++) {
+    const p = i * step;
+    ctx.beginPath();
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, size);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, p);
+    ctx.lineTo(size, p);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = majorHex;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(24, 24);
+  return tex;
+}
+
+function createContactShadowTexture() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createRadialGradient(128, 128, 16, 128, 128, 126);
+  grad.addColorStop(0, 'rgba(0,0,0,0.55)');
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.22)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  return tex;
+}
+
+function mapTurnsToVisual(turns) {
+  // Maps 5..200 turns smoothly to 4..22 distinct physical 3D turns
+  const clamped = Math.max(2, Math.min(200, turns));
+  return Math.round(4 + ((clamped - 2) / 198) * 18);
+}
+
+function buildHelixGeometry(centerX, centerY, radius, height, turns, tubeRadius, leadSide) {
+  const pts = [];
+  const totalSteps = Math.max(48, turns * 18);
+  const yStart = centerY + height * 0.5;
+  const yEnd = centerY - height * 0.5;
+
+  // Lead in from top terminal
+  pts.push(new THREE.Vector3(centerX + leadSide * (radius + 0.55), yStart + 0.12, 0));
+  pts.push(new THREE.Vector3(centerX + leadSide * radius, yStart, 0));
+
+  for (let i = 0; i <= totalSteps; i++) {
+    const t = i / totalSteps;
+    const angle = t * turns * Math.PI * 2 + (leadSide > 0 ? 0 : Math.PI);
+    const y = THREE.MathUtils.lerp(yStart, yEnd, t);
+    const x = centerX + Math.cos(angle) * radius;
+    const z = Math.sin(angle) * radius;
+    pts.push(new THREE.Vector3(x, y, z));
+  }
+
+  // Lead out to bottom terminal
+  const last = pts[pts.length - 1];
+  pts.push(new THREE.Vector3(centerX + leadSide * (radius + 0.55), last.y - 0.1, 0));
+
+  const curve = new THREE.CatmullRomCurve3(pts);
+  return new THREE.TubeGeometry(curve, totalSteps + 12, tubeRadius, 8, false);
+}
+
+function createArrowMesh(colorHex, scale = 1) {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    emissive: colorHex,
+    emissiveIntensity: 0.75,
+    roughness: 0.25,
+    metalness: 0.15,
+    transparent: true,
+    opacity: 0.95
+  });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055 * scale, 0.055 * scale, 0.36 * scale, 10), mat);
+  shaft.position.y = -0.06 * scale;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.14 * scale, 0.28 * scale, 12), mat);
+  head.position.y = 0.22 * scale;
+  group.add(shaft, head);
+  group.userData.mat = mat;
+  return group;
+}
+
+function makeClosedLoopCurve(points) {
+  return new THREE.CatmullRomCurve3(points, true, 'catmullrom', 0.12);
+}
+
+class TransformerScene3D {
+  constructor(containerEl, initialThemeId, onAnnotationsUpdate) {
+    this.container = containerEl;
+    this.theme = getThemeById(initialThemeId);
+    this.onAnnotationsUpdate = onAnnotationsUpdate;
+    this.isSoftwareGl = detectSoftwareWebGL();
+    this.disposed = false;
+    this.frameId = 0;
+    this.clock = new THREE.Clock();
+
+    // Simulation visual state
+    this.state = {
+      scenarioId: 'ideal-isolation',
+      n1: 20,
+      n2: 20,
+      polarity: 1,
+      loadClosed: true,
+      realWorld: false,
+      showOpposingFluxes: false,
+      gridTransformersEnabled: true,
+      thetaRad: 0,
+      solution: null,
+      instant: null
+    };
+
+    this.lastCoilSig = '';
+    this.cameraTransition = null;
+    this.fluxPhase = 0;
+    this.pCurrentPhase = 0;
+    this.sCurrentPhase = 0;
+    this.gridCurrentPhase = 0;
+    this.rotorAngle = 0;
+
+    this._initRenderer();
+    this._initScene();
+    this._initControls();
+    this._buildSingleTransformerRig();
+    this._buildGridRig();
+    this.applyTheme(initialThemeId);
+    this._updateScenarioVisibility();
+    this.resetCamera(true);
+    this._bindResize();
+    this._startLoop();
+  }
+
+  _initRenderer() {
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: !this.isSoftwareGl,
+      powerPreference: 'high-performance'
+    });
+    this.renderer.setSize(w, h);
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.domElement.style.display = 'block';
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
+
+    // Disable browser context menu so right-click drag orbits cleanly
+    this._onContextMenu = (e) => e.preventDefault();
+    this.renderer.domElement.addEventListener('contextmenu', this._onContextMenu);
+
+    this.container.appendChild(this.renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  }
+
+  _initScene() {
+    this.scene = new THREE.Scene();
+    this.scene.environment = this.envTexture;
+    this.scene.background = new THREE.Color(this.theme.scene.bg);
+    this.scene.fog = new THREE.FogExp2(this.theme.scene.fog, 0.016);
+
+    const aspect = Math.max(1, this.container.clientWidth) / Math.max(1, this.container.clientHeight);
+    this.camera = new THREE.PerspectiveCamera(44, aspect, 0.1, 220);
+    this.camera.position.set(0, 5.4, 12.5);
+
+    // 3-point lighting rig
+    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.65);
+    this.scene.add(this.hemiLight);
+
+    this.keyLight = new THREE.DirectionalLight(0xfff4e6, 2.2);
+    this.keyLight.position.set(8, 14, 10);
+    if (!this.isSoftwareGl) {
+      this.keyLight.castShadow = true;
+      this.keyLight.shadow.mapSize.set(2048, 2048);
+      this.keyLight.shadow.camera.near = 1;
+      this.keyLight.shadow.camera.far = 48;
+      this.keyLight.shadow.camera.left = -18;
+      this.keyLight.shadow.camera.right = 18;
+      this.keyLight.shadow.camera.top = 14;
+      this.keyLight.shadow.camera.bottom = -14;
+      this.keyLight.shadow.bias = -0.0005;
+      this.keyLight.shadow.normalBias = 0.02;
+    }
+    this.scene.add(this.keyLight);
+
+    this.rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.9);
+    this.rimLight.position.set(-10, 7, -10);
+    this.scene.add(this.rimLight);
+
+    // Grounded lab floor + grid
+    const floorGeo = new THREE.PlaneGeometry(140, 140);
+    this.floorMat = new THREE.MeshStandardMaterial({
+      color: this.theme.scene.floor,
+      roughness: 0.85,
+      metalness: 0.1
+    });
+    this.floorMesh = new THREE.Mesh(floorGeo, this.floorMat);
+    this.floorMesh.rotation.x = -Math.PI / 2;
+    this.floorMesh.position.y = 0;
+    this.floorMesh.receiveShadow = true;
+    this.scene.add(this.floorMesh);
+
+    this.contactShadowTex = createContactShadowTexture();
+  }
+
+  _initControls() {
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = !this.isSoftwareGl;
+    this.controls.dampingFactor = 0.07;
+    this.controls.enableZoom = true;
+    this.controls.enablePan = true;
+    this.controls.enableRotate = true;
+    this.controls.minDistance = 4;
+    this.controls.maxDistance = 46;
+    this.controls.maxPolarAngle = Math.PI * 0.48;
+
+    // Explicit requirement: Right-click + drag rotates/orbits, Scroll zooms, Left-click pans
+    this.controls.mouseButtons = {
+      LEFT: THREE.MOUSE.PAN,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.ROTATE
+    };
+
+    this.controls.addEventListener('start', () => {
+      this.cameraTransition = null;
+    });
+  }
+
+  _buildSingleTransformerRig() {
+    this.singleGroup = new THREE.Group();
+    this.scene.add(this.singleGroup);
+
+    // Contact shadow plane on floor
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(13.5, 6.8),
+      new THREE.MeshBasicMaterial({
+        map: this.contactShadowTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.7
+      })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = 0.015;
+    this.singleGroup.add(shadowPlane);
+
+    // Lab Bench Plinth (multi-part)
+    this.benchMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.65,
+      metalness: 0.2
+    });
+    const benchTop = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.24, 4.6), this.benchMat);
+    benchTop.position.set(0, 0.26, 0);
+    benchTop.castShadow = true;
+    benchTop.receiveShadow = true;
+    this.singleGroup.add(benchTop);
+
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: 0x475569,
+      roughness: 0.35,
+      metalness: 0.7
+    });
+    const benchTrim = new THREE.Mesh(new THREE.BoxGeometry(11.72, 0.08, 4.72), trimMat);
+    benchTrim.position.set(0, 0.35, 0);
+    this.singleGroup.add(benchTrim);
+
+    // 4 Grounded Bench Feet
+    const footGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.14, 16);
+    const footCoords = [
+      [-5.3, 0.07, -1.9],
+      [5.3, 0.07, -1.9],
+      [-5.3, 0.07, 1.9],
+      [5.3, 0.07, 1.9]
+    ];
+    for (const [fx, fy, fz] of footCoords) {
+      const foot = new THREE.Mesh(footGeo, trimMat);
+      foot.position.set(fx, fy, fz);
+      foot.castShadow = true;
+      this.singleGroup.add(foot);
+    }
+
+    // Laminated Iron Core Assembly (centered at x=0, resting at y=0.38)
+    this.coreGroup = new THREE.Group();
+    this.singleGroup.add(this.coreGroup);
+
+    this.coreMat = new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      roughness: 0.32,
+      metalness: 0.85,
+      emissive: new THREE.Color(0x000000),
+      emissiveIntensity: 0
+    });
+
+    // Core dimensions: outer W=4.6, H=3.6, leg width=0.82, depth=1.12
+    const lamCount = 14;
+    const totalDepth = 1.12;
+    const plateThickness = (totalDepth / lamCount) * 0.84;
+    const coreBaseY = 0.56;
+    const legH = 2.1;
+    const yokeH = 0.72;
+    const legCenterX = 1.75;
+    const legW = 0.82;
+    const yokeW = 4.32;
+
+    for (let i = 0; i < lamCount; i++) {
+      const z = -totalDepth * 0.5 + ((i + 0.5) / lamCount) * totalDepth;
+      // Top & bottom yokes
+      const botYoke = new THREE.Mesh(new THREE.BoxGeometry(yokeW, yokeH, plateThickness), this.coreMat);
+      botYoke.position.set(0, coreBaseY + yokeH * 0.5, z);
+      botYoke.castShadow = true;
+      botYoke.receiveShadow = true;
+
+      const topYoke = new THREE.Mesh(new THREE.BoxGeometry(yokeW, yokeH, plateThickness), this.coreMat);
+      topYoke.position.set(0, coreBaseY + yokeH + legH + yokeH * 0.5, z);
+      topYoke.castShadow = true;
+      topYoke.receiveShadow = true;
+
+      // Left & right legs
+      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(legW, legH, plateThickness), this.coreMat);
+      leftLeg.position.set(-legCenterX, coreBaseY + yokeH + legH * 0.5, z);
+      leftLeg.castShadow = true;
+
+      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(legW, legH, plateThickness), this.coreMat);
+      rightLeg.position.set(legCenterX, coreBaseY + yokeH + legH * 0.5, z);
+      rightLeg.castShadow = true;
+
+      this.coreGroup.add(botYoke, topYoke, leftLeg, rightLeg);
+    }
+
+    // Core mounting brackets & clamping bolts
+    const bracketMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.75 });
+    const boltMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.9 });
+    for (const sx of [-1, 1]) {
+      const footBracket = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.18, 1.48), bracketMat);
+      footBracket.position.set(sx * legCenterX, 0.47, 0);
+      footBracket.castShadow = true;
+      this.coreGroup.add(footBracket);
+
+      for (const sz of [-0.62, 0.62]) {
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 6), boltMat);
+        bolt.position.set(sx * legCenterX, 0.5, sz);
+        this.coreGroup.add(bolt);
+      }
+    }
+
+    // Insulating coil bobbins (phenolic formers)
+    this.bobbinMat = new THREE.MeshStandardMaterial({ color: 0x2a1f1d, roughness: 0.6, metalness: 0.1 });
+    for (const sx of [-1, 1]) {
+      const bobbin = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 1.98, 24, 1, true), this.bobbinMat);
+      bobbin.position.set(sx * legCenterX, coreBaseY + yokeH + legH * 0.5, 0);
+      this.coreGroup.add(bobbin);
+
+      for (const fy of [-0.98, 0.98]) {
+        const flange = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.88, 28), this.bobbinMat);
+        flange.rotation.x = Math.PI / 2;
+        flange.position.set(sx * legCenterX, coreBaseY + yokeH + legH * 0.5 + fy, 0);
+        this.coreGroup.add(flange);
+      }
+    }
+
+    // Helical Windings Group (rebuilt dynamically when N1/N2 change)
+    this.primaryCoilMat = new THREE.MeshStandardMaterial({
+      color: 0xe08b4f,
+      roughness: 0.22,
+      metalness: 0.88
+    });
+    this.secondaryCoilMat = new THREE.MeshStandardMaterial({
+      color: 0xf2a866,
+      roughness: 0.22,
+      metalness: 0.88
+    });
+    this.coilGroup = new THREE.Group();
+    this.singleGroup.add(this.coilGroup);
+
+    // 3D Polarity Dots (Dot Convention)
+    this.dotMat = new THREE.MeshStandardMaterial({
+      color: 0x22d3ee,
+      emissive: 0x22d3ee,
+      emissiveIntensity: 0.85,
+      roughness: 0.2,
+      metalness: 0.2
+    });
+    this.primaryDot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), this.dotMat);
+    this.primaryDot.position.set(-legCenterX - 0.92, 3.22, 0.45);
+    this.secondaryDot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), this.dotMat);
+    this.secondaryDot.position.set(legCenterX + 0.92, 3.22, 0.45);
+    this.singleGroup.add(this.primaryDot, this.secondaryDot);
+
+    // Magnetic Flux Path & Animated Arrows around core loop
+    const loopYTop = coreBaseY + yokeH + legH + yokeH * 0.5;
+    const loopYBot = coreBaseY + yokeH * 0.5;
+    this.fluxLoopCurve = makeClosedLoopCurve([
+      new THREE.Vector3(-legCenterX, (loopYTop + loopYBot) * 0.5, 0),
+      new THREE.Vector3(-legCenterX, loopYTop, 0),
+      new THREE.Vector3(0, loopYTop, 0),
+      new THREE.Vector3(legCenterX, loopYTop, 0),
+      new THREE.Vector3(legCenterX, (loopYTop + loopYBot) * 0.5, 0),
+      new THREE.Vector3(legCenterX, loopYBot, 0),
+      new THREE.Vector3(0, loopYBot, 0),
+      new THREE.Vector3(-legCenterX, loopYBot, 0)
+    ]);
+
+    // Glowing flux guide rail slightly outside core front face
+    this.fluxArrowsMain = [];
+    this.fluxArrowsOpp = [];
+    for (let i = 0; i < 14; i++) {
+      const aMain = createArrowMesh(0x22d3ee, 1.0);
+      this.singleGroup.add(aMain);
+      this.fluxArrowsMain.push(aMain);
+
+      const aOpp = createArrowMesh(0xf472b6, 0.88);
+      aOpp.visible = false;
+      this.singleGroup.add(aOpp);
+      this.fluxArrowsOpp.push(aOpp);
+    }
+
+    // Leakage Flux Loops (Real-World Mode)
+    this.leakageGroup = new THREE.Group();
+    this.leakageMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false
+    });
+    const makeLeakArc = (cx, dirX, bulgeX, bulgeY) => {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(cx, 3.15, 0.25),
+        new THREE.Vector3(cx + dirX * bulgeX, 3.15 + bulgeY * 0.4, 0.42),
+        new THREE.Vector3(cx + dirX * bulgeX * 1.15, 2.33, 0.52),
+        new THREE.Vector3(cx + dirX * bulgeX, 1.5 - bulgeY * 0.4, 0.42),
+        new THREE.Vector3(cx, 1.5, 0.25)
+      ]);
+      return new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.025, 6, false), this.leakageMat);
+    };
+    this.leakageGroup.add(
+      makeLeakArc(-legCenterX, -1, 0.95, 0.35),
+      makeLeakArc(-legCenterX, -1, 1.35, 0.65),
+      makeLeakArc(legCenterX, 1, 0.95, 0.35),
+      makeLeakArc(legCenterX, 1, 1.35, 0.65)
+    );
+    this.singleGroup.add(this.leakageGroup);
+
+    // Primary AC Supply Module (left side x = -4.6)
+    this.brassMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.25, metalness: 0.9 });
+    const supplyBox = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 1.45, 1.6),
+      new THREE.MeshStandardMaterial({ color: 0x263244, roughness: 0.45, metalness: 0.55 })
+    );
+    supplyBox.position.set(-4.55, 1.11, 0);
+    supplyBox.castShadow = true;
+    this.singleGroup.add(supplyBox);
+
+    const supplyFace = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.95, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.3 })
+    );
+    supplyFace.position.set(-3.82, 1.2, 0);
+    this.singleGroup.add(supplyFace);
+
+    // Primary circuit wire paths (top & bottom)
+    this.primaryCircuitCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-4.1, 1.65, 0.45),
+      new THREE.Vector3(-3.3, 3.3, 0.35),
+      new THREE.Vector3(-2.5, 3.3, 0.0),
+      new THREE.Vector3(-2.5, 1.35, 0.0),
+      new THREE.Vector3(-3.3, 1.35, -0.35),
+      new THREE.Vector3(-4.1, 0.95, -0.45)
+    ], false);
+    const wireMatP = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4, metalness: 0.4 });
+    const pLeadTop = new THREE.Mesh(
+      new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-4.1, 1.65, 0.3),
+          new THREE.Vector3(-3.3, 3.25, 0.15),
+          new THREE.Vector3(-2.55, 3.25, 0)
+        ]),
+        24, 0.045, 8, false
+      ),
+      wireMatP
+    );
+    const pLeadBot = new THREE.Mesh(
+      new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-2.55, 1.38, 0),
+          new THREE.Vector3(-3.3, 1.0, -0.15),
+          new THREE.Vector3(-4.1, 0.95, -0.3)
+        ]),
+        24, 0.045, 8, false
+      ),
+      wireMatP
+    );
+    this.singleGroup.add(pLeadTop, pLeadBot);
+
+    // Secondary Load Module (right side x = +4.6)
+    const loadBase = new THREE.Mesh(
+      new THREE.BoxGeometry(1.85, 0.25, 2.0),
+      new THREE.MeshStandardMaterial({ color: 0x263244, roughness: 0.5, metalness: 0.5 })
+    );
+    loadBase.position.set(4.55, 0.51, 0);
+    loadBase.castShadow = true;
+    this.singleGroup.add(loadBase);
+
+    // Knife Switch Pivot
+    const switchPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.35, 12), this.brassMat);
+    switchPost.position.set(3.85, 0.8, 0.5);
+    this.singleGroup.add(switchPost);
+
+    this.knifeBladeGroup = new THREE.Group();
+    this.knifeBladeGroup.position.set(3.85, 0.95, 0.5);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 0.06), this.brassMat);
+    blade.position.set(0.32, 0, 0);
+    const handle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.055, 0.24, 12),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 })
+    );
+    handle.rotation.z = Math.PI / 2;
+    handle.position.set(0.7, 0.04, 0);
+    this.knifeBladeGroup.add(blade, handle);
+    this.singleGroup.add(this.knifeBladeGroup);
+
+    // Power Resistor with cooling fins
+    this.resistorMat = new THREE.MeshStandardMaterial({
+      color: 0x475569,
+      roughness: 0.45,
+      metalness: 0.65,
+      emissive: new THREE.Color(0x000000),
+      emissiveIntensity: 0
+    });
+    const resistorBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.05, 16), this.resistorMat);
+    resistorBody.rotation.x = Math.PI / 2;
+    resistorBody.position.set(4.75, 0.95, -0.35);
+    resistorBody.castShadow = true;
+    this.singleGroup.add(resistorBody);
+
+    // Load Indicator Lamp
+    const lampSocket = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.25, 16), this.brassMat);
+    lampSocket.position.set(4.85, 0.76, 0.48);
+    this.bulbMat = new THREE.MeshStandardMaterial({
+      color: 0xfef3c7,
+      emissive: 0xfbbf24,
+      emissiveIntensity: 0.1,
+      roughness: 0.15,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.92
+    });
+    const bulbGlass = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), this.bulbMat);
+    bulbGlass.position.set(4.85, 1.15, 0.48);
+    this.singleGroup.add(lampSocket, bulbGlass);
+
+    // Secondary circuit leads
+    const wireMatS = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4, metalness: 0.4 });
+    const sLeadTop = new THREE.Mesh(
+      new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(2.55, 3.25, 0),
+          new THREE.Vector3(3.35, 3.25, 0.2),
+          new THREE.Vector3(3.85, 0.95, 0.5)
+        ]),
+        24, 0.045, 8, false
+      ),
+      wireMatS
+    );
+    const sLeadBot = new THREE.Mesh(
+      new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(2.55, 1.38, 0),
+          new THREE.Vector3(3.35, 0.95, -0.25),
+          new THREE.Vector3(4.75, 0.95, -0.85)
+        ]),
+        24, 0.045, 8, false
+      ),
+      wireMatS
+    );
+    this.singleGroup.add(sLeadTop, sLeadBot);
+
+    // Secondary current loop curve for animated current spheres
+    this.secondaryCircuitCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(2.55, 3.25, 0),
+      new THREE.Vector3(3.35, 3.25, 0.2),
+      new THREE.Vector3(3.85, 0.95, 0.5),
+      new THREE.Vector3(4.85, 0.95, 0.48),
+      new THREE.Vector3(4.75, 0.95, -0.35),
+      new THREE.Vector3(3.35, 0.95, -0.25),
+      new THREE.Vector3(2.55, 1.38, 0)
+    ], false);
+
+    // Animated current charge spheres (pooled)
+    const sphereGeo = new THREE.SphereGeometry(0.09, 12, 12);
+    this.pCurrentMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    this.sCurrentMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+    this.pSpheres = [];
+    this.sSpheres = [];
+    for (let i = 0; i < 10; i++) {
+      const ps = new THREE.Mesh(sphereGeo, this.pCurrentMat);
+      this.singleGroup.add(ps);
+      this.pSpheres.push(ps);
+
+      const ss = new THREE.Mesh(sphereGeo, this.sCurrentMat);
+      this.singleGroup.add(ss);
+      this.sSpheres.push(ss);
+    }
+
+    // Center-tap terminal post (shown only in Scenario 4)
+    this.centerTapGroup = new THREE.Group();
+    const tapPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.28, 12), this.brassMat);
+    tapPost.rotation.z = Math.PI / 2;
+    tapPost.position.set(2.85, 2.33, 0);
+    const tapWire = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04, 0.04, 0.65, 8),
+      wireMatS
+    );
+    tapWire.rotation.z = Math.PI / 2;
+    tapWire.position.set(2.52, 2.33, 0);
+    this.centerTapGroup.add(tapPost, tapWire);
+    this.centerTapGroup.visible = false;
+    this.singleGroup.add(this.centerTapGroup);
+  }
+
+  _rebuildCoils(n1, n2, isCenterTap) {
+    // Cleanly dispose previous coil geometries
+    while (this.coilGroup.children.length > 0) {
+      const child = this.coilGroup.children[0];
+      if (child.geometry) child.geometry.dispose();
+      this.coilGroup.remove(child);
+    }
+
+    const legCenterX = 1.75;
+    const centerY = 2.33;
+    const turns1 = mapTurnsToVisual(n1);
+    const turns2 = mapTurnsToVisual(n2);
+
+    const tubeR1 = THREE.MathUtils.clamp(0.09 - turns1 * 0.0022, 0.036, 0.078);
+    const tubeR2 = THREE.MathUtils.clamp(0.09 - turns2 * 0.0022, 0.036, 0.078);
+
+    const geo1 = buildHelixGeometry(-legCenterX, centerY, 0.72, 1.85, turns1, tubeR1, -1);
+    const mesh1 = new THREE.Mesh(geo1, this.primaryCoilMat);
+    mesh1.castShadow = true;
+    this.coilGroup.add(mesh1);
+
+    const geo2 = buildHelixGeometry(legCenterX, centerY, 0.72, 1.85, turns2, tubeR2, 1);
+    const mesh2 = new THREE.Mesh(geo2, this.secondaryCoilMat);
+    mesh2.castShadow = true;
+    this.coilGroup.add(mesh2);
+
+    this.centerTapGroup.visible = Boolean(isCenterTap);
+  }
+
+  _buildGridRig() {
+    this.gridGroup = new THREE.Group();
+    this.scene.add(this.gridGroup);
+
+    // Contact shadow for grid corridor
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 9),
+      new THREE.MeshBasicMaterial({
+        map: this.contactShadowTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.55
+      })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = 0.015;
+    this.gridGroup.add(shadowPlane);
+
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, metalness: 0.1 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.8 });
+    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.75 });
+    const porcelainMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.1 });
+
+    // 1. Power Plant Generator (x = -14.5)
+    const plantGroup = new THREE.Group();
+    plantGroup.position.set(-14.5, 0, 0);
+    const plantPad = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.28, 4.0), concreteMat);
+    plantPad.position.y = 0.14;
+    plantPad.receiveShadow = true;
+    const genHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 2.2, 20), steelMat);
+    genHousing.rotation.z = Math.PI / 2;
+    genHousing.position.set(-0.3, 1.35, 0);
+    genHousing.castShadow = true;
+    const genBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.65, 1.9), darkMetalMat);
+    genBase.position.set(-0.3, 0.6, 0);
+    // Spinning rotor turbine indicator
+    this.gridRotor = new THREE.Group();
+    this.gridRotor.position.set(-1.5, 1.35, 0);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.35, 16), this.brassMat);
+    hub.rotation.z = Math.PI / 2;
+    this.gridRotor.add(hub);
+    for (let b = 0; b < 4; b++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.3, 0.22), this.brassMat);
+      fin.rotation.x = (b * Math.PI) / 4;
+      this.gridRotor.add(fin);
+    }
+    const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 2.8, 16), concreteMat);
+    chimney.position.set(1.1, 1.68, -1.1);
+    chimney.castShadow = true;
+    plantGroup.add(plantPad, genHousing, genBase, this.gridRotor, chimney);
+    this.gridGroup.add(plantGroup);
+
+    // Helper for Mini Substation Transformer (T1 at x=-8.8, T2 at x=+8.8)
+    const createSubstationXfmr = (xPos, isStepUp) => {
+      const grp = new THREE.Group();
+      grp.position.set(xPos, 0, 0);
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.26, 3.2), concreteMat);
+      pad.position.y = 0.13;
+      pad.receiveShadow = true;
+
+      const tank = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.9, 1.5), darkMetalMat);
+      tank.position.y = 1.21;
+      tank.castShadow = true;
+
+      // Cooling radiator fins
+      for (let f = -2; f <= 2; f++) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 1.72), steelMat);
+        fin.position.set(f * 0.36, 1.2, 0);
+        grp.add(fin);
+      }
+
+      // Porcelain Bushings (HV taller than LV)
+      const leftH = isStepUp ? 0.55 : 1.15;
+      const rightH = isStepUp ? 1.15 : 0.55;
+      for (const bz of [-0.38, 0.38]) {
+        const bL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, leftH, 12), porcelainMat);
+        bL.position.set(-0.65, 2.16 + leftH * 0.5, bz);
+        const bR = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, rightH, 12), porcelainMat);
+        bR.position.set(0.65, 2.16 + rightH * 0.5, bz);
+        grp.add(bL, bR);
+      }
+
+      // Animated flux indicator arrows on front face
+      const arrowGroup = new THREE.Group();
+      const arrow = createArrowMesh(0x22d3ee, 0.72);
+      arrow.rotation.z = -Math.PI / 2;
+      arrow.position.set(0, 1.35, 0.92);
+      arrowGroup.add(arrow);
+
+      grp.add(pad, tank, arrowGroup);
+      grp.userData.tankMat = darkMetalMat;
+      grp.userData.arrow = arrow;
+      return grp;
+    };
+
+    this.gridT1 = createSubstationXfmr(-8.8, true);
+    this.gridT2 = createSubstationXfmr(8.8, false);
+    this.gridGroup.add(this.gridT1, this.gridT2);
+
+    // 2. Lattice Transmission Towers (x = -4.2 and x = +4.2)
+    const createTower = (xPos) => {
+      const grp = new THREE.Group();
+      grp.position.set(xPos, 0, 0);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.25, 1.8), concreteMat);
+      base.position.y = 0.125;
+      grp.add(base);
+
+      // 4 angled steel corner legs
+      const legGeo = new THREE.CylinderGeometry(0.06, 0.09, 5.2, 8);
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const leg = new THREE.Mesh(legGeo, steelMat);
+          leg.position.set(sx * 0.42, 2.7, sz * 0.42);
+          leg.rotation.z = sx * 0.1;
+          leg.rotation.x = -sz * 0.1;
+          leg.castShadow = true;
+          grp.add(leg);
+        }
+      }
+
+      // Cross-arm at y = 4.6
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 3.2), steelMat);
+      arm.position.set(0, 4.65, 0);
+      arm.castShadow = true;
+      grp.add(arm);
+
+      // Hanging ceramic insulator strings
+      for (const iz of [-1.2, 1.2]) {
+        const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.55, 10), porcelainMat);
+        ins.position.set(0, 4.3, iz);
+        grp.add(ins);
+      }
+      return grp;
+    };
+
+    this.gridGroup.add(createTower(-4.2), createTower(4.2));
+
+    // 3. Long Resistive Transmission Lines (catenary curves between T1 -> Tower1 -> Tower2 -> T2)
+    this.lineMat = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      emissive: new THREE.Color(0x000000),
+      emissiveIntensity: 0,
+      roughness: 0.3,
+      metalness: 0.85
+    });
+
+    this.gridLineCurves = [];
+    for (const zOff of [-1.2, 1.2]) {
+      const zBus = zOff > 0 ? 0.38 : -0.38;
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-8.15, 3.3, zBus),
+        new THREE.Vector3(-6.2, 3.55, zOff * 0.75),
+        new THREE.Vector3(-4.2, 4.02, zOff),
+        new THREE.Vector3(0, 3.35, zOff),
+        new THREE.Vector3(4.2, 4.02, zOff),
+        new THREE.Vector3(6.2, 3.55, zOff * 0.75),
+        new THREE.Vector3(8.15, 3.3, zBus)
+      ]);
+      this.gridLineCurves.push(curve);
+      const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.055, 8, false), this.lineMat);
+      this.gridGroup.add(wire);
+    }
+
+    // Plant -> T1 & T2 -> City feeder lines
+    const feederMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.7 });
+    for (const zOff of [-0.38, 0.38]) {
+      const c1 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-12.5, 1.6, zOff),
+        new THREE.Vector3(-10.8, 2.2, zOff),
+        new THREE.Vector3(-9.45, 2.72, zOff)
+      ]);
+      const c2 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(9.45, 2.72, zOff),
+        new THREE.Vector3(11.0, 2.1, zOff),
+        new THREE.Vector3(12.6, 1.4, zOff)
+      ]);
+      this.gridGroup.add(
+        new THREE.Mesh(new THREE.TubeGeometry(c1, 20, 0.055, 8, false), feederMat),
+        new THREE.Mesh(new THREE.TubeGeometry(c2, 20, 0.055, 8, false), feederMat)
+      );
+    }
+
+    // Bypass Busbars (visible when Direct Transmission mode is toggled ON)
+    this.bypassGroup = new THREE.Group();
+    this.bypassMat = new THREE.MeshStandardMaterial({
+      color: 0xf97316,
+      emissive: 0xef4444,
+      emissiveIntensity: 0.3,
+      roughness: 0.3,
+      metalness: 0.7
+    });
+    for (const zOff of [-0.7, 0.7]) {
+      const bCurve1 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-12.5, 1.6, zOff * 0.54),
+        new THREE.Vector3(-8.8, 3.9, zOff),
+        new THREE.Vector3(-4.2, 4.02, zOff * 1.7)
+      ]);
+      const bCurve2 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(4.2, 4.02, zOff * 1.7),
+        new THREE.Vector3(8.8, 3.9, zOff),
+        new THREE.Vector3(12.6, 1.4, zOff * 0.54)
+      ]);
+      this.bypassGroup.add(
+        new THREE.Mesh(new THREE.TubeGeometry(bCurve1, 24, 0.05, 8, false), this.bypassMat),
+        new THREE.Mesh(new THREE.TubeGeometry(bCurve2, 24, 0.05, 8, false), this.bypassMat)
+      );
+    }
+    this.bypassGroup.visible = false;
+    this.gridGroup.add(this.bypassGroup);
+
+    // Animated Current Spheres on Grid Transmission Line
+    this.gridSpheres = [];
+    this.gridCurrentMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+    const gSphereGeo = new THREE.SphereGeometry(0.11, 10, 10);
+    for (let i = 0; i < 16; i++) {
+      const s = new THREE.Mesh(gSphereGeo, this.gridCurrentMat);
+      this.gridGroup.add(s);
+      this.gridSpheres.push(s);
+    }
+
+    // 4. City / Home Load (x = +14.6)
+    const cityGroup = new THREE.Group();
+    cityGroup.position.set(14.6, 0, 0);
+    const cityPad = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.24, 4.4), concreteMat);
+    cityPad.position.y = 0.12;
+    cityPad.receiveShadow = true;
+    cityGroup.add(cityPad);
+
+    const bldgMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7, metalness: 0.2 });
+    this.cityWindowMat = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xfacc15,
+      emissiveIntensity: 0.9,
+      roughness: 0.2
+    });
+
+    const buildings = [
+      { x: -0.9, z: -0.8, w: 1.15, h: 2.5, d: 1.15 },
+      { x: 0.65, z: -0.9, w: 1.35, h: 3.4, d: 1.2 },
+      { x: -0.75, z: 0.85, w: 1.4, h: 1.7, d: 1.1 },
+      { x: 0.85, z: 0.75, w: 1.1, h: 2.2, d: 1.25 }
+    ];
+    for (const b of buildings) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), bldgMat);
+      body.position.set(b.x, 0.24 + b.h * 0.5, b.z);
+      body.castShadow = true;
+      cityGroup.add(body);
+
+      const rows = Math.max(2, Math.floor(b.h * 1.4));
+      for (let r = 0; r < rows; r++) {
+        const wy = 0.55 + r * 0.55;
+        if (wy < 0.24 + b.h - 0.25) {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.78, 0.18, b.d + 0.04), this.cityWindowMat);
+          win.position.set(b.x, wy, b.z);
+          cityGroup.add(win);
+        }
+      }
+    }
+    this.gridGroup.add(cityGroup);
+  }
+
+  applyTheme(themeId) {
+    this.theme = getThemeById(themeId);
+    const s = this.theme.scene;
+    this.scene.background.set(s.bg);
+    this.scene.fog.color.set(s.fog);
+
+    this.floorMat.color.set(s.floor);
+    if (this.floorMat.map) this.floorMat.map.dispose();
+    const gridTex = createLabGridTexture(s.floor, s.gridMajor, s.gridMinor);
+    gridTex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    this.floorMat.map = gridTex;
+    this.floorMat.needsUpdate = true;
+
+    this.coreMat.color.set(s.coreMetal);
+    this.primaryCoilMat.color.set(s.copperPrimary);
+    this.secondaryCoilMat.color.set(s.copperSecondary);
+    this.brassMat.color.set(s.terminalBrass);
+    this.dotMat.color.set(s.dotColor);
+    this.dotMat.emissive.set(s.dotColor);
+    this.leakageMat.color.set(s.leakage);
+    this.pCurrentMat.color.set(s.currentPrimary);
+    this.sCurrentMat.color.set(s.currentSecondary);
+    this.gridCurrentMat.color.set(s.currentSecondary);
+    this.cityWindowMat.color.set(s.cityGlow);
+    this.cityWindowMat.emissive.set(s.cityGlow);
+
+    for (const a of this.fluxArrowsMain) {
+      a.userData.mat.color.set(s.fluxMain);
+      a.userData.mat.emissive.set(s.fluxMain);
+    }
+    for (const a of this.fluxArrowsOpp) {
+      a.userData.mat.color.set(s.fluxOpp);
+      a.userData.mat.emissive.set(s.fluxOpp);
+    }
+    if (this.gridT1) {
+      this.gridT1.userData.arrow.userData.mat.color.set(s.fluxMain);
+      this.gridT1.userData.arrow.userData.mat.emissive.set(s.fluxMain);
+    }
+    if (this.gridT2) {
+      this.gridT2.userData.arrow.userData.mat.color.set(s.fluxMain);
+      this.gridT2.userData.arrow.userData.mat.emissive.set(s.fluxMain);
+    }
+  }
+
+  updateSimulationState(nextState) {
+    const prevScenario = this.state.scenarioId;
+    Object.assign(this.state, nextState);
+
+    const isGrid = this.state.scenarioId === 'power-grid';
+    const isCenterTap = this.state.scenarioId === 'phase-inversion';
+
+    if (prevScenario !== this.state.scenarioId) {
+      this._updateScenarioVisibility();
+      this.resetCamera(false);
+    }
+
+    const coilSig = `${this.state.n1}-${this.state.n2}-${isCenterTap}`;
+    if (!isGrid && coilSig !== this.lastCoilSig) {
+      this._rebuildCoils(this.state.n1, this.state.n2, isCenterTap);
+      this.lastCoilSig = coilSig;
+    }
+
+    // Update Polarity Dot placement on secondary (top for 0 deg, bottom for 180 deg)
+    this.secondaryDot.position.y = this.state.polarity >= 0 ? 3.22 : 1.44;
+  }
+
+  _updateScenarioVisibility() {
+    const isGrid = this.state.scenarioId === 'power-grid';
+    this.singleGroup.visible = !isGrid;
+    this.gridGroup.visible = isGrid;
+    this.scene.fog.density = isGrid ? 0.008 : 0.016;
+  }
+
+  resetCamera(immediate = false) {
+    const isGrid = this.state.scenarioId === 'power-grid';
+    const targetPos = isGrid ? new THREE.Vector3(0, 9.2, 24.5) : new THREE.Vector3(0, 4.6, 11.4);
+    const targetLook = isGrid ? new THREE.Vector3(0, 1.8, 0) : new THREE.Vector3(0, 2.0, 0);
+
+    if (immediate || this.isSoftwareGl) {
+      this.camera.position.copy(targetPos);
+      this.controls.target.copy(targetLook);
+      this.controls.update();
+      this.cameraTransition = null;
+    } else {
+      this.cameraTransition = { targetPos, targetLook };
+    }
+  }
+
+  _bindResize() {
+    this._onResize = () => {
+      if (this.disposed) return;
+      const w = Math.max(1, this.container.clientWidth);
+      const h = Math.max(1, this.container.clientHeight);
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(w, h);
+    };
+    this.resizeObserver = new ResizeObserver(this._onResize);
+    this.resizeObserver.observe(this.container);
+    window.addEventListener('resize', this._onResize);
+  }
+
+  handleResize() {
+    if (this._onResize) this._onResize();
+  }
+
+  _updateSingleVisuals(dt) {
+    const sol = this.state.solution;
+    const inst = this.state.instant;
+    if (!sol || !inst) return;
+
+    // Knife switch animation (0 = closed flat, 0.72 rad = open upward)
+    const targetSwitchAngle = this.state.loadClosed ? 0 : 0.78;
+    this.knifeBladeGroup.rotation.z = THREE.MathUtils.damp(
+      this.knifeBladeGroup.rotation.z,
+      targetSwitchAngle,
+      10,
+      dt
+    );
+
+    // Core thermal glow in Real-World mode
+    const coreGlow = sol.coreHeatIntensity || 0;
+    this.coreMat.emissive.setRGB(coreGlow * 0.75, coreGlow * 0.16, 0);
+    this.coreMat.emissiveIntensity = coreGlow > 0.01 ? 0.55 : 0;
+
+    // Load resistor & lamp brightness
+    const powerNorm = Math.min(1, sol.pOut / Math.max(40, sol.v1Rms * 2));
+    this.resistorMat.emissive.setRGB(powerNorm * 0.9, powerNorm * 0.22, 0);
+    this.resistorMat.emissiveIntensity = this.state.loadClosed ? powerNorm * 0.85 : 0;
+    this.bulbMat.emissiveIntensity = this.state.loadClosed ? 0.12 + powerNorm * 2.2 : 0.04;
+
+    // Leakage flux loops (Real-World mode)
+    const leakAlpha = sol.leakageIntensity || 0;
+    this.leakageMat.opacity = leakAlpha * 0.72;
+    this.leakageGroup.visible = leakAlpha > 0.02;
+    if (this.leakageGroup.visible) {
+      const pulse = 0.94 + 0.08 * Math.abs(inst.fluxNorm);
+      this.leakageGroup.scale.set(pulse, pulse, pulse);
+    }
+
+    // Flux arrows along magnetic core loop
+    const fluxVal = inst.fluxNorm; // -1..1
+    const absFlux = Math.abs(fluxVal);
+    const fluxDir = fluxVal >= 0 ? 1 : -1;
+    this.fluxPhase = (this.fluxPhase + dt * 0.28 * fluxVal + 10) % 1;
+
+    const showOpp = Boolean(this.state.showOpposingFluxes && this.state.loadClosed);
+    const oppStrength = showOpp ? Math.min(1, Math.abs(inst.i2) / Math.max(0.1, sol.i2Peak)) : 0;
+
+    for (let i = 0; i < this.fluxArrowsMain.length; i++) {
+      const u = (i / this.fluxArrowsMain.length + this.fluxPhase) % 1;
+      this.fluxLoopCurve.getPointAt(u, _vec3);
+      this.fluxLoopCurve.getTangentAt(u, _tangent);
+      if (fluxDir < 0) _tangent.negate();
+
+      const arrow = this.fluxArrowsMain[i];
+      arrow.position.copy(_vec3);
+      arrow.position.z = showOpp ? 0.62 : 0.65;
+      _quat.setFromUnitVectors(_up, _tangent);
+      arrow.quaternion.copy(_quat);
+
+      const s = 0.25 + 0.95 * absFlux;
+      arrow.scale.set(s, s, s);
+      arrow.visible = absFlux > 0.03;
+
+      const oppArrow = this.fluxArrowsOpp[i];
+      if (showOpp && oppStrength > 0.03) {
+        oppArrow.visible = true;
+        const uOpp = (i / this.fluxArrowsOpp.length - this.fluxPhase * 0.8 + 10) % 1;
+        this.fluxLoopCurve.getPointAt(uOpp, _vec3b);
+        this.fluxLoopCurve.getTangentAt(uOpp, _tangent);
+        if (fluxDir > 0) _tangent.negate(); // Lenz's law opposes!
+        oppArrow.position.copy(_vec3b);
+        oppArrow.position.z = -0.66;
+        _quat.setFromUnitVectors(_up, _tangent);
+        oppArrow.quaternion.copy(_quat);
+        const so = 0.25 + 0.85 * oppStrength;
+        oppArrow.scale.set(so, so, so);
+      } else {
+        oppArrow.visible = false;
+      }
+    }
+
+    // Animated current flow spheres along primary & secondary loops
+    const i1Norm = sol.i1Peak > 1e-4 ? inst.i1 / Math.max(0.2, sol.i1Peak) : 0;
+    this.pCurrentPhase = (this.pCurrentPhase + dt * 0.45 * i1Norm + 10) % 1;
+    const pScale = 0.45 + 0.9 * Math.min(1, Math.abs(i1Norm));
+    for (let i = 0; i < this.pSpheres.length; i++) {
+      const u = (i / this.pSpheres.length + this.pCurrentPhase) % 1;
+      this.primaryCircuitCurve.getPointAt(u, _vec3);
+      this.pSpheres[i].position.copy(_vec3);
+      this.pSpheres[i].scale.setScalar(pScale);
+      this.pSpheres[i].visible = sol.i1Peak > 0.005;
+    }
+
+    const i2Norm = sol.i2Peak > 1e-4 && this.state.loadClosed ? inst.i2 / Math.max(0.2, sol.i2Peak) : 0;
+    this.sCurrentPhase = (this.sCurrentPhase + dt * 0.45 * i2Norm + 10) % 1;
+    const sScale = 0.45 + 0.9 * Math.min(1, Math.abs(i2Norm));
+    for (let i = 0; i < this.sSpheres.length; i++) {
+      const u = (i / this.sSpheres.length + this.sCurrentPhase) % 1;
+      this.secondaryCircuitCurve.getPointAt(u, _vec3);
+      this.sSpheres[i].position.copy(_vec3);
+      this.sSpheres[i].scale.setScalar(sScale);
+      this.sSpheres[i].visible = this.state.loadClosed && sol.i2Peak > 0.005;
+    }
+  }
+
+  _updateGridVisuals(dt) {
+    const sol = this.state.solution;
+    const inst = this.state.instant;
+    if (!sol || !inst) return;
+
+    this.rotorAngle += dt * 3.8;
+    this.gridRotor.rotation.x = this.rotorAngle;
+
+    const xfmrActive = Boolean(this.state.gridTransformersEnabled);
+    this.bypassGroup.visible = !xfmrActive;
+    this.gridT1.scale.setScalar(xfmrActive ? 1.0 : 0.88);
+    this.gridT2.scale.setScalar(xfmrActive ? 1.0 : 0.88);
+    this.gridT1.userData.arrow.visible = xfmrActive;
+    this.gridT2.userData.arrow.visible = xfmrActive;
+
+    // Transmission line I^2R thermal red glow
+    const heat = sol.lineHeatIntensity || 0;
+    _colorA.setHex(0x94a3b8);
+    _colorB.setHex(0xef4444);
+    this.lineMat.color.copy(_colorA).lerp(_colorB, heat);
+    this.lineMat.emissive.setRGB(heat * 1.15, heat * 0.18, 0.02 * heat);
+    this.lineMat.emissiveIntensity = heat * 1.4;
+
+    // City window glow scales with delivered voltage ratio
+    const deliveryRatio = Math.min(1.15, sol.vCityRms / Math.max(1, sol.v1Rms));
+    this.cityWindowMat.emissiveIntensity = this.state.loadClosed ? 0.15 + deliveryRatio * 1.1 : 0.1;
+
+    // Animated flux arrows on T1 & T2
+    const fluxVal = inst.fluxNorm;
+    this.gridT1.userData.arrow.scale.setScalar(0.35 + 0.65 * Math.abs(fluxVal));
+    this.gridT1.userData.arrow.rotation.z = fluxVal >= 0 ? -Math.PI / 2 : Math.PI / 2;
+    this.gridT2.userData.arrow.scale.setScalar(0.35 + 0.65 * Math.abs(fluxVal));
+    this.gridT2.userData.arrow.rotation.z = fluxVal >= 0 ? -Math.PI / 2 : Math.PI / 2;
+
+    // Current spheres along HV lines
+    const iLineNorm = sol.iLinePeak > 1e-4 ? inst.iLine / Math.max(0.2, sol.iLinePeak) : 0;
+    this.gridCurrentPhase = (this.gridCurrentPhase + dt * 0.32 * iLineNorm + 10) % 1;
+    const gScale = 0.55 + Math.min(1.1, sol.iLineRms * 0.06);
+    for (let i = 0; i < this.gridSpheres.length; i++) {
+      const curveIdx = i % 2;
+      const idxInCurve = Math.floor(i / 2);
+      const u = (idxInCurve / 8 + this.gridCurrentPhase) % 1;
+      this.gridLineCurves[curveIdx].getPointAt(u, _vec3);
+      this.gridSpheres[i].position.copy(_vec3);
+      this.gridSpheres[i].scale.setScalar(gScale);
+      this.gridSpheres[i].visible = this.state.loadClosed && sol.iLinePeak > 0.01;
+    }
+  }
+
+  computeAnnotations() {
+    if (!this.state.solution) return [];
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    if (w <= 0 || h <= 0) return [];
+
+    const project = (id, worldX, worldY, worldZ) => {
+      _vec3c.set(worldX, worldY, worldZ).project(this.camera);
+      const visible = _vec3c.z >= -1 && _vec3c.z <= 1;
+      const x = ((_vec3c.x + 1) * 0.5) * w;
+      const y = ((-_vec3c.y + 1) * 0.5) * h;
+      return { id, x, y, visible: visible && x > 40 && x < w - 40 && y > 40 && y < h - 40 };
+    };
+
+    if (this.state.scenarioId === 'power-grid') {
+      return [
+        project('gen', -14.5, 3.2, 0),
+        project('t1', -8.8, 4.1, 0),
+        project('line', 0, 4.6, 0),
+        project('t2', 8.8, 4.1, 0),
+        project('city', 14.6, 4.2, 0)
+      ];
+    }
+    return [
+      project('primary', -2.6, 3.9, 0.4),
+      project('core', 0, 4.25, 0),
+      project('secondary', 2.6, 3.9, 0.4),
+      project('load', 4.7, 2.1, 0.4)
+    ];
+  }
+
+  _emitAnnotations() {
+    if (!this.onAnnotationsUpdate) return;
+    const list = this.computeAnnotations();
+    if (list.length > 0) this.onAnnotationsUpdate(list);
+  }
+
+  _startLoop() {
+    const tick = () => {
+      if (this.disposed) return;
+      const dt = Math.min(0.05, this.clock.getDelta());
+
+      // Smooth camera reset / scenario framing transition
+      if (this.cameraTransition) {
+        this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, this.cameraTransition.targetPos.x, 7, dt);
+        this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, this.cameraTransition.targetPos.y, 7, dt);
+        this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, this.cameraTransition.targetPos.z, 7, dt);
+        this.controls.target.x = THREE.MathUtils.damp(this.controls.target.x, this.cameraTransition.targetLook.x, 7, dt);
+        this.controls.target.y = THREE.MathUtils.damp(this.controls.target.y, this.cameraTransition.targetLook.y, 7, dt);
+        this.controls.target.z = THREE.MathUtils.damp(this.controls.target.z, this.cameraTransition.targetLook.z, 7, dt);
+        if (this.camera.position.distanceTo(this.cameraTransition.targetPos) < 0.03) {
+          this.cameraTransition = null;
+        }
+      }
+
+      this.controls.update();
+
+      if (this.state.scenarioId === 'power-grid') {
+        this._updateGridVisuals(dt);
+      } else {
+        this._updateSingleVisuals(dt);
+      }
+
+      this.renderer.render(this.scene, this.camera);
+      this._emitAnnotations();
+
+      if (this.isSoftwareGl) {
+        this._scheduleAfterDraw(tick);
+      } else {
+        this.frameId = requestAnimationFrame(tick);
+      }
+    };
+
+    if (this.isSoftwareGl) {
+      this.frameId = window.setTimeout(tick, 16);
+    } else {
+      this.frameId = requestAnimationFrame(tick);
+    }
+  }
+
+  _scheduleAfterDraw(cb) {
+    const gl = this.renderer.getContext();
+    if (gl && typeof gl.fenceSync === 'function') {
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (this.disposed) {
+          if (sync) gl.deleteSync(sync);
+          return;
+        }
+        const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (state === gl.UNSIGNALED) {
+          this.frameId = window.setTimeout(poll, 5);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          this.frameId = window.setTimeout(cb, 80);
+        }
+      };
+      this.frameId = window.setTimeout(poll, 5);
+    } else {
+      this.frameId = window.setTimeout(cb, 80);
+    }
+  }
+
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.frameId);
+    clearTimeout(this.frameId);
+    window.removeEventListener('resize', this._onResize);
+    if (this.resizeObserver) this.resizeObserver.disconnect();
+    if (this.renderer && this.renderer.domElement) {
+      this.renderer.domElement.removeEventListener('contextmenu', this._onContextMenu);
+      this.renderer.domElement.remove();
+    }
+    this.controls.dispose();
+    this.scene.traverse((obj) => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+        else obj.material.dispose();
+      }
+    });
+    if (this.envTexture) this.envTexture.dispose();
+    if (this.contactShadowTex) this.contactShadowTex.dispose();
+    this.renderer.dispose();
+  }
+}
+
+
+const state = {
+  scenarioId: 'ideal-isolation',
+  themeId: 'blueprint',
+  v1Peak: 170,
+  frequency: 50,
+  speed: 0.5,
+  n1: 20,
+  n2: 20,
+  polarity: 1,
+  loadClosed: true,
+  loadResistance: 40,
+  realWorld: false,
+  windingResistance: 1.8,
+  leakageInductance: 3.5,
+  coreLossFactor: 0.45,
+  showOpposingFluxes: false,
+  gridTransformersEnabled: true,
+  lineResistance: 12,
+  playing: true,
+  thetaRad: 0,
+  magScale: 1.0,
+  deckCollapsed: false,
+  croPopped: false,
+  enabledChannels: { v1: true, e1: true, v2: true, v2b: true, flux: true, i1: false, i2: false, vGen: true, vLine: true, vCity: true, iLine: false, flux1: false, flux2: false }
+};
+
+function applyUiTheme(themeId) {
+  const t = getThemeById(themeId);
+  const r = document.documentElement.style;
+  r.setProperty('--bg-app', t.ui.bgApp);
+  r.setProperty('--bg-panel', t.ui.bgPanel);
+  r.setProperty('--bg-surface', t.ui.bgSurface);
+  r.setProperty('--bg-input', t.ui.bgInput);
+  r.setProperty('--border', t.ui.border);
+  r.setProperty('--text-primary', t.ui.textPrimary);
+  r.setProperty('--text-secondary', t.ui.textSecondary);
+  r.setProperty('--text-muted', t.ui.textMuted);
+  r.setProperty('--accent', t.ui.accent);
+  r.setProperty('--accent-text', t.ui.accentText);
+  r.setProperty('--accent-soft', t.ui.accentSoft);
+  r.setProperty('--danger', t.ui.danger);
+  r.setProperty('--success', t.ui.success);
+  r.setProperty('--warning', t.ui.warning);
+}
+
+const annoLayer = document.getElementById('annotations-layer');
+let latestSolution = solveTransformerSystem(state);
+let latestAnnos = [];
+
+const scene3d = new TransformerScene3D(document.getElementById('three-mount'), state.themeId, (annos) => {
+  latestAnnos = annos;
+  renderAnnotations();
+});
+
+const cro = new OscilloscopeCRO(document.getElementById('cro-canvas'), state.themeId, ({ vDiv, cyclesShown }) => {
+  const periodMs = 1000 / Math.max(1, state.frequency);
+  document.getElementById('cro-scale-lbl').textContent = (vDiv >= 1000 ? (vDiv/1000).toFixed(2)+'kV' : vDiv.toFixed(0)+'V') + '/div · ' + ((cyclesShown * periodMs)/10).toFixed(1) + 'ms/div';
+});
+
+function renderAnnotations() {
+  const inst = evaluateInstantaneous(latestSolution, state.thetaRad);
+  const mapText = state.scenarioId === 'power-grid' ? {
+    gen: ['Generator', 'V1: ' + latestSolution.v1Rms.toFixed(0) + ' Vrms'],
+    t1: ['T1 Step-Up', (state.gridTransformersEnabled ? ('1:' + latestSolution.ratio1.toFixed(1)) : 'BYPASSED')],
+    line: ['HV Line', 'I: ' + latestSolution.iLineRms.toFixed(2) + ' A · Loss: ' + latestSolution.pLineLoss.toFixed(0) + ' W'],
+    t2: ['T2 Step-Down', (state.gridTransformersEnabled ? (latestSolution.ratio1.toFixed(1) + ':1') : 'BYPASSED')],
+    city: ['City Load', 'V: ' + latestSolution.vCityRms.toFixed(0) + ' Vrms · ' + latestSolution.pOut.toFixed(0) + ' W']
+  } : {
+    primary: ['Primary (N1=' + state.n1 + ')', 'V1: ' + inst.v1.toFixed(0) + ' V · I1: ' + inst.i1.toFixed(2) + ' A'],
+    core: ['Iron Core', 'Flux: ' + inst.fluxMwb.toFixed(2) + ' mWb'],
+    secondary: ['Secondary (N2=' + state.n2 + ')', 'V2: ' + inst.v2.toFixed(0) + ' V · I2: ' + inst.i2.toFixed(2) + ' A'],
+    load: [state.loadClosed ? 'Load (' + state.loadResistance + ' Ω)' : 'Switch Open', 'P_out: ' + latestSolution.pOut.toFixed(1) + ' W']
+  };
+  annoLayer.innerHTML = latestAnnos.filter(a => a.visible && mapText[a.id]).map(a => {
+    const [title, val] = mapText[a.id];
+    return '<div class="anno-tag" style="left:' + a.x + 'px;top:' + a.y + 'px;transform:translate(-50%,-100%) scale(' + state.magScale + ');"><div class="anno-title">' + title + '</div><div class="mono">' + val + '</div></div>';
+  }).join('');
+}
+
+function buildControlsUI() {
+  const grid = document.getElementById('controls-grid');
+  const isGrid = state.scenarioId === 'power-grid';
+  document.getElementById('grid-toggle-row').style.display = isGrid ? 'block' : 'none';
+  const defs = [
+    { key: 'v1Peak', label: 'Peak Voltage V₁', unit: 'V', min: 20, max: 500, step: 5 },
+    { key: 'frequency', label: 'AC Frequency f', unit: 'Hz', min: 10, max: 120, step: 5 },
+    { key: 'speed', label: 'Anim Speed', unit: '×', min: 0.05, max: 2.5, step: 0.05 },
+    { key: 'n1', label: 'Primary Turns N₁', unit: '', min: 4, max: 100, step: 1 },
+    { key: 'n2', label: 'Secondary Turns N₂', unit: '', min: 4, max: 150, step: 1 },
+    { key: 'loadResistance', label: 'Load Resistance R_L', unit: 'Ω', min: 4, max: 300, step: 2 },
+    ...(isGrid ? [{ key: 'lineResistance', label: 'Line Resistance R_line', unit: 'Ω', min: 1, max: 50, step: 1 }] : []),
+    ...(state.realWorld ? [
+      { key: 'windingResistance', label: 'Winding R₁,R₂', unit: 'Ω', min: 0.2, max: 8, step: 0.2 },
+      { key: 'leakageInductance', label: 'Leakage X_L', unit: 'Ω', min: 0, max: 15, step: 0.5 },
+      { key: 'coreLossFactor', label: 'Core Loss', unit: '', min: 0, max: 1.5, step: 0.05 }
+    ] : [])
+  ];
+  grid.innerHTML = defs.map(d =>
+    '<div class="ctrl-item"><div class="ctrl-label"><span>' + d.label + '</span><span class="val mono" id="val-' + d.key + '">' + Number(state[d.key]).toFixed(d.step < 1 ? 2 : 0) + ' ' + d.unit + '</span></div>' +
+    '<input type="range" data-key="' + d.key + '" min="' + d.min + '" max="' + d.max + '" step="' + d.step + '" value="' + state[d.key] + '" /></div>'
+  ).join('') +
+  '<div class="ctrl-item" style="grid-column:span 2;flex-direction:row;gap:8px;margin-top:4px;">' +
+  '<button id="btn-polarity" style="flex:1;">Polarity: ' + (state.polarity >= 0 ? '0° In-Phase' : '180° Inverted') + '</button>' +
+  '<button id="btn-load" style="flex:1;">Load Switch: ' + (state.loadClosed ? 'Closed' : 'Open') + '</button>' +
+  '</div>';
+
+  grid.querySelectorAll('input[type="range"]').forEach(inp => {
+    inp.addEventListener('input', (e) => {
+      const k = e.target.dataset.key;
+      state[k] = parseFloat(e.target.value);
+      const d = defs.find(x => x.key === k);
+      document.getElementById('val-' + k).textContent = state[k].toFixed(d.step < 1 ? 2 : 0) + ' ' + d.unit;
+      recompute(k === 'v1Peak' || k === 'n1' || k === 'n2');
+    });
+  });
+  document.getElementById('btn-polarity').onclick = () => {
+    state.polarity = state.polarity >= 0 ? -1 : 1;
+    buildControlsUI();
+    recompute();
+  };
+  document.getElementById('btn-load').onclick = () => {
+    state.loadClosed = !state.loadClosed;
+    buildControlsUI();
+    recompute();
+  };
+}
+
+function buildChannelButtons() {
+  const wrap = document.getElementById('cro-channels');
+  const t = getThemeById(state.themeId);
+  const chs = state.scenarioId === 'power-grid' ? GRID_CHANNELS : SINGLE_CHANNELS;
+  wrap.innerHTML = chs.filter(c => !c.centerTapOnly || state.scenarioId === 'phase-inversion').map(c => {
+    const on = Boolean(state.enabledChannels[c.id]);
+    const color = t.cro.traces[c.traceKey] || '#fff';
+    return '<button class="ch-btn" data-ch="' + c.id + '" style="border-color:' + (on ? color : 'var(--border)') + ';opacity:' + (on ? 1 : 0.5) + ';"><span class="ch-swatch" style="background:' + color + ';"></span>' + c.label + '</button>';
+  }).join('');
+  wrap.querySelectorAll('button').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.ch;
+      state.enabledChannels[id] = !state.enabledChannels[id];
+      buildChannelButtons();
+      cro.render(latestSolution, state.thetaRad, state.frequency, state.enabledChannels);
+    };
+  });
+}
+
+function updateTelemetry() {
+  const s = latestSolution;
+  const cells = s.isGrid ? [
+    ['Step-Up Ratio', '1 : ' + s.ratio1.toFixed(1)],
+    ['V_gen (RMS)', s.v1Rms.toFixed(1) + ' V'],
+    ['V_line (HV RMS)', (s.vLineRms >= 1000 ? (s.vLineRms/1000).toFixed(2) + ' kV' : s.vLineRms.toFixed(1) + ' V')],
+    ['V_city (RMS)', s.vCityRms.toFixed(1) + ' V'],
+    ['Line Current I_line', s.iLineRms.toFixed(2) + ' A'],
+    ['Line Heat Loss', s.pLineLoss.toFixed(1) + ' W'],
+    ['Power In / Out', s.pIn.toFixed(0) + ' / ' + s.pOut.toFixed(0) + ' W'],
+    ['Grid Efficiency', s.efficiency.toFixed(1) + ' %']
+  ] : [
+    ['Turns Ratio N₁:N₂', state.n1 + ' : ' + state.n2],
+    ['V₁ RMS / Peak', s.v1Rms.toFixed(1) + ' / ' + s.v1Peak.toFixed(0) + ' V'],
+    ['V₂ RMS / Peak', s.v2Rms.toFixed(1) + ' / ' + s.v2Peak.toFixed(0) + ' V'],
+    ['I₁ / I₂ (RMS)', s.i1Rms.toFixed(2) + ' / ' + s.i2Rms.toFixed(2) + ' A'],
+    ['Phase Shift Δθ', s.phaseDiffDeg.toFixed(1) + '°'],
+    ['Core Flux Φ_peak', s.phiPeakMwb.toFixed(2) + ' mWb'],
+    ['Power In / Out', s.pIn.toFixed(1) + ' / ' + s.pOut.toFixed(1) + ' W'],
+    ['Heat Losses', s.pLoss.toFixed(2) + ' W']
+  ];
+  document.getElementById('telemetry-grid').innerHTML = cells.map(([k, v]) =>
+    '<div class="tele-cell"><div class="tele-k">' + k + '</div><div class="tele-v mono">' + v + '</div></div>'
+  ).join('');
+  document.getElementById('eff-status').textContent = 'Efficiency: ' + s.efficiency.toFixed(1) + '%';
+}
+
+function recompute(autoFit = false) {
+  latestSolution = solveTransformerSystem(state);
+  const inst = evaluateInstantaneous(latestSolution, state.thetaRad);
+  scene3d.updateSimulationState({ ...state, solution: latestSolution, instant: inst });
+  if (autoFit) cro.autoScale(latestSolution);
+  cro.render(latestSolution, state.thetaRad, state.frequency, state.enabledChannels);
+  updateTelemetry();
+}
+
+// Populate dropdowns
+const scenSel = document.getElementById('scenario-select');
+SCENARIOS.forEach(sc => {
+  const o = document.createElement('option');
+  o.value = sc.id; o.textContent = sc.name;
+  scenSel.appendChild(o);
+});
+scenSel.onchange = () => {
+  const sc = SCENARIOS.find(x => x.id === scenSel.value);
+  if (!sc) return;
+  state.scenarioId = sc.id;
+  Object.assign(state, sc.defaults);
+  document.getElementById('mode-ideal').classList.toggle('active', !state.realWorld);
+  document.getElementById('mode-real').classList.toggle('active', state.realWorld);
+  buildControlsUI();
+  buildChannelButtons();
+  recompute(true);
+};
+
+const themeSel = document.getElementById('theme-select');
+THEMES.forEach(th => {
+  const o = document.createElement('option');
+  o.value = th.id; o.textContent = th.name;
+  themeSel.appendChild(o);
+});
+themeSel.onchange = () => {
+  state.themeId = themeSel.value;
+  applyUiTheme(state.themeId);
+  scene3d.applyTheme(state.themeId);
+  cro.setTheme(state.themeId);
+  buildChannelButtons();
+};
+
+document.getElementById('mode-ideal').onclick = () => {
+  state.realWorld = false;
+  document.getElementById('mode-ideal').classList.add('active');
+  document.getElementById('mode-real').classList.remove('active');
+  buildControlsUI();
+  recompute();
+};
+document.getElementById('mode-real').onclick = () => {
+  state.realWorld = true;
+  document.getElementById('mode-real').classList.add('active');
+  document.getElementById('mode-ideal').classList.remove('active');
+  buildControlsUI();
+  recompute();
+};
+
+document.getElementById('grid-xfmr-on').onclick = () => {
+  state.gridTransformersEnabled = true;
+  document.getElementById('grid-xfmr-on').classList.add('active');
+  document.getElementById('grid-xfmr-off').classList.remove('active');
+  recompute(true);
+};
+document.getElementById('grid-xfmr-off').onclick = () => {
+  state.gridTransformersEnabled = false;
+  document.getElementById('grid-xfmr-off').classList.add('active');
+  document.getElementById('grid-xfmr-on').classList.remove('active');
+  recompute(true);
+};
+
+document.getElementById('btn-opp-flux').onclick = (e) => {
+  state.showOpposingFluxes = !state.showOpposingFluxes;
+  e.target.textContent = 'Opposing Fluxes: ' + (state.showOpposingFluxes ? 'On' : 'Off');
+  recompute();
+};
+
+document.getElementById('btn-reset-cam').onclick = () => scene3d.resetCamera(false);
+document.getElementById('btn-fullscreen').onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+  else document.exitFullscreen();
+};
+document.getElementById('btn-download').onclick = () => {
+  const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'transformer-3d-simulation.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+document.getElementById('btn-play-pause').onclick = (e) => {
+  state.playing = !state.playing;
+  e.target.textContent = state.playing ? 'Pause' : 'Play';
+};
+document.getElementById('sl-phase').oninput = (e) => {
+  state.playing = false;
+  document.getElementById('btn-play-pause').textContent = 'Play';
+  const deg = parseFloat(e.target.value);
+  state.thetaRad = (deg * Math.PI) / 180;
+  document.getElementById('lbl-phase').textContent = Math.round(deg) + '°';
+  recompute();
+};
+document.getElementById('sl-mag').oninput = (e) => {
+  state.magScale = parseFloat(e.target.value);
+  document.getElementById('lbl-mag').textContent = state.magScale.toFixed(1) + '×';
+  renderAnnotations();
+};
+document.getElementById('btn-toggle-deck').onclick = (e) => {
+  state.deckCollapsed = !state.deckCollapsed;
+  document.getElementById('deck').classList.toggle('collapsed', state.deckCollapsed);
+  e.target.textContent = state.deckCollapsed ? 'Show Controls' : 'Hide Controls';
+  scene3d.handleResize();
+};
+
+document.getElementById('btn-cro-auto').onclick = () => cro.resetAxes(latestSolution);
+
+const croWidget = document.getElementById('cro-widget');
+const croHost = document.getElementById('cro-dock-host');
+const croDragHandle = document.getElementById('cro-drag-handle');
+let croDragState = null;
+croDragHandle.addEventListener('pointerdown', (e) => {
+  if (!state.croPopped || e.target.closest('button')) return;
+  const rect = croWidget.getBoundingClientRect();
+  croDragState = { sx: e.clientX, sy: e.clientY, ox: rect.left, oy: rect.top };
+  croWidget.style.right = 'auto';
+  croWidget.style.bottom = 'auto';
+  croWidget.style.left = rect.left + 'px';
+  croWidget.style.top = rect.top + 'px';
+});
+window.addEventListener('pointermove', (e) => {
+  if (!croDragState) return;
+  croWidget.style.left = Math.max(8, croDragState.ox + e.clientX - croDragState.sx) + 'px';
+  croWidget.style.top = Math.max(8, croDragState.oy + e.clientY - croDragState.sy) + 'px';
+});
+window.addEventListener('pointerup', () => { croDragState = null; });
+
+document.getElementById('btn-cro-pop').onclick = (e) => {
+  state.croPopped = !state.croPopped;
+  if (state.croPopped) {
+    croWidget.classList.add('cro-popout');
+    croDragHandle.classList.add('cro-popout-bar');
+    document.body.appendChild(croWidget);
+    e.target.textContent = 'Dock Back';
+  } else {
+    croWidget.classList.remove('cro-popout');
+    croDragHandle.classList.remove('cro-popout-bar');
+    croWidget.style.left = ''; croWidget.style.top = ''; croWidget.style.right = ''; croWidget.style.bottom = ''; croWidget.style.width = ''; croWidget.style.height = '';
+    croHost.appendChild(croWidget);
+    e.target.textContent = 'Pop Out';
+  }
+  cro.redraw();
+};
+
+new ResizeObserver(() => cro.redraw()).observe(croWidget);
+
+let lastTime = performance.now();
+function animLoop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  if (state.playing) {
+    state.thetaRad = (state.thetaRad + dt * state.frequency * state.speed * 0.02 * Math.PI * 2) % (Math.PI * 2);
+    const deg = Math.round((state.thetaRad * 180) / Math.PI) % 360;
+    document.getElementById('sl-phase').value = String(deg);
+    document.getElementById('lbl-phase').textContent = deg + '°';
+    const inst = evaluateInstantaneous(latestSolution, state.thetaRad);
+    scene3d.updateSimulationState({ ...state, solution: latestSolution, instant: inst });
+    cro.render(latestSolution, state.thetaRad, state.frequency, state.enabledChannels);
+  }
+  requestAnimationFrame(animLoop);
+}
+
+applyUiTheme(state.themeId);
+buildControlsUI();
+buildChannelButtons();
+recompute(true);
+requestAnimationFrame(animLoop);
+</script>
+</body>
+</html>
