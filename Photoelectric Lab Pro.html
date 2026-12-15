@@ -12042,6 +12042,16 @@ var X = createLucideIcon("x", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Zap = createLucideIcon("zap", [["path", {
+	d: "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
+	key: "1xq2db"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var ZoomIn = createLucideIcon("zoom-in", [
 	["circle", {
 		cx: "11",
@@ -12256,7 +12266,7 @@ var SPEED_PRESETS$1 = [
 		value: .1
 	}
 ];
-var AtomicScaleView = ({ params, physics, theme, onChangeParams }) => {
+var AtomicScaleView = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhoton, onChangeParams }) => {
 	const canvasRef = (0, import_react.useRef)(null);
 	const liveRef = (0, import_react.useRef)({
 		params,
@@ -12268,6 +12278,14 @@ var AtomicScaleView = ({ params, physics, theme, onChangeParams }) => {
 		physics,
 		theme
 	};
+	const fireSinglePhotonRef = (0, import_react.useRef)(null);
+	const prevSingleNonceRef = (0, import_react.useRef)(singlePhotonNonce);
+	(0, import_react.useEffect)(() => {
+		if (singlePhotonNonce !== prevSingleNonceRef.current) {
+			prevSingleNonceRef.current = singlePhotonNonce;
+			fireSinglePhotonRef.current?.();
+		}
+	}, [singlePhotonNonce]);
 	const viewRef = (0, import_react.useRef)({
 		zoom: 1,
 		panX: 0,
@@ -12424,6 +12442,21 @@ var AtomicScaleView = ({ params, physics, theme, onChangeParams }) => {
 		const photons = [];
 		const excited = [];
 		const rings = [];
+		const spawnSingleAtomicPhoton = (centerBias = false) => {
+			const penetration = Math.random() < (centerBias ? .45 : .28) ? 10 + Math.random() * 14 : 28 + Math.random() * 155;
+			const startX = centerBias ? 280 + Math.random() * 240 : 110 + Math.random() * 540;
+			photons.push({
+				x: startX - 95,
+				y: -15,
+				vx: 135,
+				vy: 295,
+				targetDepthY: SURFACE_Y + penetration,
+				active: true
+			});
+		};
+		fireSinglePhotonRef.current = () => {
+			spawnSingleAtomicPhoton(true);
+		};
 		let spawnAcc = 0;
 		let lastTime = performance.now();
 		let lastHudUpdate = 0;
@@ -12500,16 +12533,7 @@ var AtomicScaleView = ({ params, physics, theme, onChangeParams }) => {
 					spawnAcc += dt * spawnRate;
 					while (spawnAcc >= 1) {
 						spawnAcc -= 1;
-						const penetration = Math.random() < .28 ? 10 + Math.random() * 14 : 28 + Math.random() * 165;
-						const startX = 110 + Math.random() * 540;
-						photons.push({
-							x: startX - 95,
-							y: -15,
-							vx: 135,
-							vy: 295,
-							targetDepthY: SURFACE_Y + penetration,
-							active: true
-						});
+						spawnSingleAtomicPhoton(false);
 					}
 				}
 				for (let i = photons.length - 1; i >= 0; i--) {
@@ -13102,6 +13126,32 @@ var AtomicScaleView = ({ params, physics, theme, onChangeParams }) => {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("canvas", {
 				ref: canvasRef,
 				className: "w-full h-full cursor-grab active:cursor-grabbing block"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "absolute top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-auto",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: onFireSinglePhoton,
+					title: "Fire an individual photon onto the metal surface",
+					className: "flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-semibold cursor-pointer shadow-md whitespace-nowrap transition-all active:scale-[0.98]",
+					style: {
+						backgroundColor: params.photonRate === 0 ? theme.vars.accent : theme.vars.bgPanel,
+						borderColor: params.photonRate === 0 ? theme.vars.accent : theme.vars.borderHairline,
+						color: params.photonRate === 0 ? theme.vars.accentContrast : theme.vars.textPrimary
+					},
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "w-3.5 h-3.5 shrink-0" }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Fire Individual Photon" }),
+						params.photonRate === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "px-1.5 py-0.5 rounded text-[10px] font-mono-tabular",
+							style: {
+								backgroundColor: "rgba(255,255,255,0.2)",
+								color: theme.vars.accentContrast
+							},
+							children: "N = 0"
+						})
+					]
+				})
 			}),
 			!hudPoppedOut && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "absolute top-3 left-3 flex flex-col rounded border shadow-lg overflow-hidden",
@@ -14147,7 +14197,7 @@ var SPEED_OPTIONS = [
 		value: .1
 	}
 ];
-var ControlPanel = ({ params, physics, theme, activeScenarioId, onChangeParams, onSelectScenario }) => {
+var ControlPanel = ({ params, physics, theme, activeScenarioId, onChangeParams, onSelectScenario, onFireSinglePhoton }) => {
 	const maxIntensityAtFreq = Math.max(10, computeLightIntensityWm2(100, physics.photonEnergyEv));
 	const activeScenario = SCENARIOS.find((s) => s.id === activeScenarioId) || null;
 	const currentMetal = METALS.find((m) => m.id === params.metalId) || METALS[0];
@@ -14429,6 +14479,28 @@ var ControlPanel = ({ params, physics, theme, activeScenarioId, onChangeParams, 
 							style: { color: theme.vars.textMuted },
 							children: "I = N·hf / A"
 						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: onFireSinglePhoton,
+						className: "w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border font-semibold cursor-pointer transition-all shadow-sm active:scale-[0.99]",
+						style: {
+							backgroundColor: params.photonRate === 0 ? theme.vars.accent : theme.vars.bgPanel,
+							borderColor: params.photonRate === 0 ? theme.vars.accent : theme.vars.borderHairline,
+							color: params.photonRate === 0 ? theme.vars.accentContrast : theme.vars.textPrimary
+						},
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "w-[1em] h-[1em] shrink-0" }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Fire Individual Photon" }),
+							params.photonRate === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "ml-1 px-1.5 py-0.5 rounded text-[0.82em] font-mono-tabular",
+								style: {
+									backgroundColor: "rgba(255,255,255,0.2)",
+									color: theme.vars.accentContrast
+								},
+								children: "N = 0"
+							})
+						]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "space-y-1",
@@ -53084,7 +53156,7 @@ var EFIELD_COLORS = [
 function cathodeXAtR(r) {
 	return CATHODE_X + r * r / (4 * FOCAL_LEN);
 }
-var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines, onChangeParams }) => {
+var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhoton, onToggleLabels, onToggleFieldLines, onChangeParams }) => {
 	const mountRef = (0, import_react.useRef)(null);
 	const labelRefs = (0, import_react.useRef)({});
 	const leaderLineRefs = (0, import_react.useRef)({});
@@ -53093,19 +53165,29 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 		params,
 		physics,
 		theme,
-		onChangeParams
+		onChangeParams,
+		onFireSinglePhoton
 	});
 	liveRef.current = {
 		params,
 		physics,
 		theme,
-		onChangeParams
+		onChangeParams,
+		onFireSinglePhoton
 	};
 	const resetCameraRef = (0, import_react.useRef)(null);
 	const rebuildFieldRef = (0, import_react.useRef)(null);
+	const fireSinglePhotonRef = (0, import_react.useRef)(null);
+	const prevSingleNonceRef = (0, import_react.useRef)(singlePhotonNonce);
 	const [webglError, setWebglError] = (0, import_react.useState)(null);
 	const [lampPosLabel, setLampPosLabel] = (0, import_react.useState)({ dist: 2.9 });
 	const [hoverMode, setHoverMode] = (0, import_react.useState)("none");
+	(0, import_react.useEffect)(() => {
+		if (singlePhotonNonce !== prevSingleNonceRef.current) {
+			prevSingleNonceRef.current = singlePhotonNonce;
+			fireSinglePhotonRef.current?.();
+		}
+	}, [singlePhotonNonce]);
 	(0, import_react.useEffect)(() => {
 		rebuildFieldRef.current?.(params.fieldLineDensity);
 	}, [params.fieldLineDensity]);
@@ -53281,10 +53363,10 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			metalness: .85,
 			roughness: .25
 		});
-		const cathodeStemGeo = new CylinderGeometry(.06, .06, 1.35, 16);
+		const cathodeStemGeo = new CylinderGeometry(.045, .045, 1.31, 14);
 		cathodeStemGeo.rotateZ(Math.PI / 2);
 		const cathodeStem = new Mesh(cathodeStemGeo, stemMat);
-		cathodeStem.position.set(-3.0199999999999996, TUBE_Y, 0);
+		cathodeStem.position.set(-2.995, TUBE_Y, 0);
 		tubeGroup.add(cathodeStem);
 		const anodeMat = new MeshStandardMaterial({
 			color: 0xe2e8f0,
@@ -53400,15 +53482,15 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 		[
 			{
 				label: "100",
-				y: 92
+				y: 73
 			},
 			{
 				label: "50",
-				y: 274
+				y: 268
 			},
 			{
 				label: "0",
-				y: 456
+				y: 463
 			}
 		].forEach((tk) => {
 			lCtx.fillStyle = "#cbd5e1";
@@ -53455,6 +53537,37 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			lampScaleFace,
 			lampSliderPlate
 		];
+		const lampFireBezel = new Mesh(new BoxGeometry(.46, .22, .14), lampSliderPlateMat);
+		lampFireBezel.position.set(0, .58, .43);
+		lampGroup.add(lampFireBezel);
+		const lampFireCanvas = document.createElement("canvas");
+		lampFireCanvas.width = 256;
+		lampFireCanvas.height = 112;
+		const lfCtx = lampFireCanvas.getContext("2d");
+		lfCtx.fillStyle = "#0284c7";
+		lfCtx.fillRect(0, 0, 256, 112);
+		lfCtx.strokeStyle = "#e0f2fe";
+		lfCtx.lineWidth = 6;
+		lfCtx.strokeRect(4, 4, 248, 104);
+		lfCtx.fillStyle = "#ffffff";
+		lfCtx.font = "bold 42px sans-serif";
+		lfCtx.textAlign = "center";
+		lfCtx.textBaseline = "middle";
+		lfCtx.fillText("FIRE 1γ", 128, 57);
+		const lampFireTex = new CanvasTexture(lampFireCanvas);
+		lampFireTex.colorSpace = SRGBColorSpace;
+		const lampFireMat = new MeshStandardMaterial({
+			map: lampFireTex,
+			roughness: .28,
+			metalness: .18,
+			emissive: new Color(0),
+			emissiveIntensity: .45
+		});
+		const lampFireBtn = new Mesh(new BoxGeometry(.38, .16, .075), lampFireMat);
+		lampFireBtn.position.set(0, .58, .505);
+		lampGroup.add(lampFireBtn);
+		const lampFireClickables = [lampFireBtn, lampFireBezel];
+		let lampFirePressTimer = 0;
 		const lensMat = new MeshStandardMaterial({
 			color: 3718648,
 			emissive: new Color(3718648),
@@ -53528,6 +53641,12 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			if (e.button !== 0) return;
 			getNdc(e);
 			raycaster.setFromCamera(pointerNdc, camera);
+			if (raycaster.intersectObjects(lampFireClickables, false).length > 0) {
+				lampFirePressTimer = .14;
+				liveRef.current.onFireSinglePhoton();
+				e.stopPropagation();
+				return;
+			}
 			const lampSliderHits = raycaster.intersectObjects(lampSliderClickables, false);
 			if (lampSliderHits.length > 0) {
 				dragMode = "lampSlider";
@@ -53571,13 +53690,15 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 				if (raycaster.ray.intersectPlane(zZeroPlane, hitPoint)) setLampPositionAndAim(hitPoint.add(dragOffset));
 				return;
 			}
-			const overLampSlider = raycaster.intersectObjects(lampSliderClickables, false).length > 0;
-			const overSupplySlider = raycaster.intersectObjects(supplySliderClickables, false).length > 0;
-			const overLamp = !overLampSlider && raycaster.intersectObjects(lampClickables, false).length > 0;
+			const overLampFire = raycaster.intersectObjects(lampFireClickables, false).length > 0;
+			const overLampSlider = !overLampFire && raycaster.intersectObjects(lampSliderClickables, false).length > 0;
+			const overSupplySlider = !overLampFire && raycaster.intersectObjects(supplySliderClickables, false).length > 0;
+			const overLamp = !overLampFire && !overLampSlider && raycaster.intersectObjects(lampClickables, false).length > 0;
+			lampFireMat.emissive.set(overLampFire ? 3718648 : 0);
 			lampKnobMat.emissive.set(overLampSlider ? 165063 : 0);
 			if (supplyKnobMatRef) supplyKnobMatRef.emissive.set(overSupplySlider ? 165063 : 0);
 			lampBodyMat.emissive.set(overLamp ? 1982639 : 0);
-			if (overLampSlider || overSupplySlider) setHoverMode("slider");
+			if (overLampFire || overLampSlider || overSupplySlider) setHoverMode("slider");
 			else if (overLamp) setHoverMode("lamp");
 			else setHoverMode("none");
 		};
@@ -53609,7 +53730,7 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			new Vector3(CIRCUIT_X_RIGHT, CIRCUIT_Y_BOTTOM, 0),
 			new Vector3(CIRCUIT_X_LEFT, CIRCUIT_Y_BOTTOM, 0),
 			new Vector3(CIRCUIT_X_LEFT, TUBE_Y, 0),
-			new Vector3(-3.4499999999999997, TUBE_Y, 0)
+			new Vector3(-2.36, TUBE_Y, 0)
 		];
 		const wireCurve = new CurvePath();
 		for (let i = 0; i < circuitPoints.length - 1; i++) wireCurve.add(new LineCurve3(circuitPoints[i], circuitPoints[i + 1]));
@@ -53711,14 +53832,14 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 				frac: 1
 			}
 		].forEach((tk) => {
-			const px = 256 + tk.frac * 198;
+			const px = 256 + tk.frac * 201;
 			sCtx.fillStyle = tk.frac < 0 ? "#38bdf8" : tk.frac > 0 ? "#f87171" : "#f8fafc";
 			sCtx.fillText(tk.label, px, 38);
 			sCtx.strokeStyle = "#94a3b8";
 			sCtx.lineWidth = 3;
 			sCtx.beginPath();
 			sCtx.moveTo(px, 46);
-			sCtx.lineTo(px, 66);
+			sCtx.lineTo(px, 72);
 			sCtx.stroke();
 		});
 		const supplyScaleTex = new CanvasTexture(supplyScaleCanvas);
@@ -53843,6 +53964,7 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			scene.add(grp);
 			photons.push({
 				active: false,
+				singleShot: false,
 				pos: new Vector3(),
 				vel: new Vector3(),
 				targetX: CATHODE_X,
@@ -53858,6 +53980,7 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			scene.add(m);
 			electrons.push({
 				active: false,
+				fromSingleShot: false,
 				stage: "vacuum",
 				pos: new Vector3(),
 				vel: new Vector3(),
@@ -53887,7 +54010,7 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 				mesh: rm
 			});
 		}
-		const pulseGeo = new SphereGeometry(.072, 10, 10);
+		const pulseGeo = new SphereGeometry(.076, 10, 10);
 		const pulseMat = new MeshBasicMaterial({ color: 3718648 });
 		const pulses = [];
 		for (let i = 0; i < MAX_CIRCUIT_PULSES; i++) {
@@ -53895,6 +54018,17 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			m.visible = false;
 			scene.add(m);
 			pulses.push(m);
+		}
+		const singleCircuitPulses = [];
+		for (let i = 0; i < 8; i++) {
+			const m = new Mesh(pulseGeo, pulseMat);
+			m.visible = false;
+			scene.add(m);
+			singleCircuitPulses.push({
+				active: false,
+				t: 0,
+				mesh: m
+			});
 		}
 		const labelDefs = [
 			{
@@ -53964,6 +54098,7 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 		let lastTime = performance.now();
 		let frameId = 0;
 		let disposed = false;
+		let singleFlashTimer = 0;
 		const V_KINEMATIC_SCALE = 2.55;
 		const GAP_DIST = 3.6999999999999997;
 		const triggerCapturePulse = () => {
@@ -53975,10 +54110,18 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			slot.mesh.quaternion.copy(camera.quaternion);
 			slot.mesh.visible = true;
 		};
-		const spawnElectron = (origin, curPhysics, voltage) => {
+		const triggerSingleCircuitPulse = () => {
+			const slot = singleCircuitPulses.find((s) => !s.active);
+			if (!slot) return;
+			slot.active = true;
+			slot.t = 0;
+			wireCurve.getPointAt(0, slot.mesh.position);
+			slot.mesh.visible = true;
+		};
+		const spawnElectron = (origin, curPhysics, voltage, fromSingleShot = false) => {
 			const slot = electrons.find((e) => !e.active);
 			if (!slot) return;
-			const keNorm = Math.random() < .3 ? .9 + Math.random() * .1 : .12 + Math.random() * .78;
+			const keNorm = Math.random() < (fromSingleShot ? .5 : .3) ? .9 + Math.random() * .1 : fromSingleShot ? .42 + Math.random() * .46 : .12 + Math.random() * .78;
 			const keEv = Math.max(.015, curPhysics.keMaxEv * keNorm);
 			const vx0 = V_KINEMATIC_SCALE * Math.sqrt(keEv);
 			const speedMag = Math.max(.55, vx0);
@@ -53988,6 +54131,7 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			const vy0 = (Math.random() - .5) * speedMag * lateralFactor - dyFromAxis * .16;
 			const vz0 = (Math.random() - .5) * speedMag * lateralFactor - dzFromAxis * .16;
 			slot.active = true;
+			slot.fromSingleShot = fromSingleShot;
 			slot.stage = "vacuum";
 			slot.pos.copy(origin);
 			slot.vel.set(vx0, vy0, vz0);
@@ -53999,25 +54143,30 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			slot.mesh.scale.set(1, 1, 1);
 			slot.mesh.visible = true;
 		};
-		const spawnPhoton = () => {
+		const spawnPhoton = (singleShot = false) => {
 			const slot = photons.find((p) => !p.active);
 			if (!slot) return;
 			const aimDir = new Vector3().subVectors(CATHODE_CENTER, lampGroup.position).normalize();
 			const apertureCenter = new Vector3().copy(lampGroup.position).addScaledVector(aimDir, .72);
-			const r = Math.sqrt(Math.random()) * (CATHODE_RADIUS * .88);
+			const r = singleShot ? (.14 + Math.random() * .48) * CATHODE_RADIUS : Math.sqrt(Math.random()) * (CATHODE_RADIUS * .88);
 			const theta = Math.random() * Math.PI * 2;
 			const target = new Vector3(cathodeXAtR(r), TUBE_Y + r * Math.cos(theta), r * Math.sin(theta));
 			const ortho = new Vector3(-aimDir.y, aimDir.x, 0).normalize();
-			const startPos = new Vector3().copy(apertureCenter).addScaledVector(ortho, (Math.random() - .5) * .36);
-			startPos.z += (Math.random() - .5) * .36;
+			const startPos = new Vector3().copy(apertureCenter).addScaledVector(ortho, singleShot ? 0 : (Math.random() - .5) * .36);
+			if (!singleShot) startPos.z += (Math.random() - .5) * .36;
 			const dir = target.clone().sub(startPos).normalize();
 			slot.active = true;
+			slot.singleShot = singleShot;
 			slot.pos.copy(startPos);
 			slot.vel.copy(dir).multiplyScalar(6.5);
 			slot.targetX = target.x;
 			slot.group.position.copy(startPos);
 			slot.group.quaternion.setFromUnitVectors(_upVec, dir);
 			slot.group.visible = true;
+		};
+		fireSinglePhotonRef.current = () => {
+			singleFlashTimer = .22;
+			spawnPhoton(true);
 		};
 		const syncMaterialsAndMeters = (now) => {
 			const { params: p, physics: ph, theme: th } = liveRef.current;
@@ -54039,7 +54188,8 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			const lightColor = mono ? "#111111" : ph.spectrumColorHex;
 			lensMat.color.set(lightColor);
 			lensMat.emissive.set(mono ? "#444444" : ph.spectrumColorHex);
-			lensMat.emissiveIntensity = p.photonRate > 0 ? .5 + p.photonRate / 100 * 1.4 : .15;
+			const flashBoost = singleFlashTimer > 0 ? singleFlashTimer / .22 * 1.4 : 0;
+			lensMat.emissiveIntensity = (p.photonRate > 0 ? .5 + p.photonRate / 100 * 1.4 : .15) + flashBoost;
 			beamMat.color.set(lightColor);
 			beamMat.opacity = p.photonRate > 0 ? .04 + p.photonRate / 100 * .15 : 0;
 			photonMat.color.set(lightColor);
@@ -54123,7 +54273,7 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 				x1: Math.max(0, w - 235),
 				y1: 0,
 				x2: w,
-				y2: 145
+				y2: 192
 			});
 			const rectOverlapArea = (a, b) => {
 				return Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
@@ -54252,6 +54402,9 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			lastTime = now;
 			const { params: p, physics: ph } = liveRef.current;
 			const dt = p.paused ? 0 : rawDt * p.simSpeed;
+			lampFirePressTimer = Math.max(0, lampFirePressTimer - rawDt);
+			singleFlashTimer = Math.max(0, singleFlashTimer - rawDt);
+			lampFireBtn.position.z = lampFirePressTimer > 0 ? .478 : .505;
 			controls.update();
 			syncMaterialsAndMeters(now);
 			if (dt > 0) {
@@ -54260,7 +54413,7 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 					spawnAccumulator += dt * ratePerSec;
 					while (spawnAccumulator >= 1) {
 						spawnAccumulator -= 1;
-						spawnPhoton();
+						spawnPhoton(false);
 					}
 				}
 				for (let i = 0; i < photons.length; i++) {
@@ -54271,7 +54424,8 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 					if (pt.pos.x <= pt.targetX || pt.pos.y <= -.27) {
 						pt.active = false;
 						pt.group.visible = false;
-						if (ph.aboveThreshold && Math.random() < Math.max(.22, ph.escapeFraction * 1.45)) spawnElectron(pt.pos, ph, p.collectorVoltage);
+						const emitProb = pt.singleShot ? 1 : Math.max(.22, ph.escapeFraction * 1.45);
+						if (ph.aboveThreshold && Math.random() < emitProb) spawnElectron(pt.pos, ph, p.collectorVoltage, pt.singleShot);
 					}
 				}
 				const accelX = V_KINEMATIC_SCALE * V_KINEMATIC_SCALE * p.collectorVoltage / (2 * GAP_DIST);
@@ -54286,6 +54440,7 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 						if (el.absorbTimer >= .11) {
 							el.stage = "stem_flow";
 							el.pos.set(1.7999999999999998, TUBE_Y, 0);
+							if (ph.photocurrentUa <= .005) triggerSingleCircuitPulse();
 						}
 						continue;
 					}
@@ -54320,7 +54475,8 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 							} else el.vel.y += (el.pos.y >= TUBE_Y ? 1 : -1) * repulse * .35 * dt;
 						}
 					}
-					if (ph.photocurrentUa <= .001 && el.pos.x >= 1.4 - .14 && el.vel.x > 0) {
+					const canCollect = p.photonRate > 0 ? ph.photocurrentUa > .001 : ph.aboveThreshold && el.keNorm * ph.keMaxEv + p.collectorVoltage > .01;
+					if (!canCollect && el.pos.x >= 1.4 - .14 && el.vel.x > 0) {
 						if (distToCenter <= .43) {
 							el.vel.x = -Math.abs(el.vel.x) * .65;
 							el.vel.y += (el.pos.y >= TUBE_Y ? 1 : -1) * .9;
@@ -54330,7 +54486,7 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 					el.pos.addScaledVector(el.vel, dt);
 					el.mesh.position.copy(el.pos);
 					const distToAnode = _tmpVec.set(ANODE_X, TUBE_Y, 0).distanceTo(el.pos);
-					if (ph.photocurrentUa > .001 && !el.missed && distToAnode <= .28500000000000003) {
+					if (canCollect && !el.missed && distToAnode <= .28500000000000003) {
 						el.stage = "collector_absorb";
 						el.absorbTimer = 0;
 						triggerCapturePulse();
@@ -54377,6 +54533,15 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 						pulses[i].visible = true;
 					} else pulses[i].visible = false;
 				} else for (let i = 0; i < MAX_CIRCUIT_PULSES; i++) pulses[i].visible = false;
+				for (let i = 0; i < singleCircuitPulses.length; i++) {
+					const sp = singleCircuitPulses[i];
+					if (!sp.active) continue;
+					sp.t += dt * .24;
+					if (sp.t >= 1) {
+						sp.active = false;
+						sp.mesh.visible = false;
+					} else wireCurve.getPointAt(sp.t, sp.mesh.position);
+				}
 			}
 			renderer.render(scene, camera);
 			updateDomLabels();
@@ -54405,6 +54570,7 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 			controls.dispose();
 			envTex.dispose();
 			lampScaleTex.dispose();
+			lampFireTex.dispose();
 			supplyScaleTex.dispose();
 			ammeterDisp.tex.dispose();
 			supplyDisp.tex.dispose();
@@ -54555,6 +54721,17 @@ var Photocell3D = ({ params, physics, theme, onToggleLabels, onToggleFieldLines,
 					color: theme.vars.textPrimary
 				},
 				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: onFireSinglePhoton,
+						className: "w-full flex items-center justify-center gap-1 px-2 py-1 rounded border text-[11px] font-semibold cursor-pointer transition-all active:scale-[0.98]",
+						style: {
+							backgroundColor: params.photonRate === 0 ? theme.vars.accent : theme.vars.bgSurface,
+							borderColor: params.photonRate === 0 ? theme.vars.accent : theme.vars.borderHairline,
+							color: params.photonRate === 0 ? theme.vars.accentContrast : theme.vars.textPrimary
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "w-3 h-3 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Fire Individual Photon" })]
+					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex items-center justify-between text-[11px]",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
@@ -55000,6 +55177,7 @@ function App() {
 	const [isFullscreen, setIsFullscreen] = (0, import_react.useState)(false);
 	const [isCssFullscreen, setIsCssFullscreen] = (0, import_react.useState)(false);
 	const [exporting, setExporting] = (0, import_react.useState)(false);
+	const [singlePhotonNonce, setSinglePhotonNonce] = (0, import_react.useState)(0);
 	const physics = (0, import_react.useMemo)(() => computeDerivedPhysics(params.wavelengthNm, params.photonRate, params.collectorVoltage, params.metalId, params.customWorkFunctionEv, theme.isMonochrome), [params, theme.isMonochrome]);
 	(0, import_react.useEffect)(() => {
 		const root = document.documentElement;
@@ -55079,6 +55257,13 @@ function App() {
 			...prev,
 			...patch
 		}));
+	};
+	const handleFireSinglePhoton = () => {
+		setParams((prev) => prev.paused ? {
+			...prev,
+			paused: false
+		} : prev);
+		setSinglePhotonNonce((n) => n + 1);
 	};
 	const handleSetReference = () => {
 		const metal = METALS.find((m) => m.id === params.metalId);
@@ -55337,7 +55522,8 @@ function App() {
 								theme,
 								activeScenarioId,
 								onChangeParams: handleChangeParams,
-								onSelectScenario: handleSelectScenario
+								onSelectScenario: handleSelectScenario,
+								onFireSinglePhoton: handleFireSinglePhoton
 							})
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -55358,6 +55544,8 @@ function App() {
 							params,
 							physics,
 							theme,
+							singlePhotonNonce,
+							onFireSinglePhoton: handleFireSinglePhoton,
 							onToggleLabels: () => handleChangeParams({ showLabels3D: !params.showLabels3D }),
 							onToggleFieldLines: () => handleChangeParams({ showFieldLines: !params.showFieldLines }),
 							onChangeParams: handleChangeParams
@@ -55365,6 +55553,8 @@ function App() {
 							params,
 							physics,
 							theme,
+							singlePhotonNonce,
+							onFireSinglePhoton: handleFireSinglePhoton,
 							onChangeParams: handleChangeParams
 						}), !showControls && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 							type: "button",
@@ -55502,6 +55692,9 @@ function App() {
 @layer properties {
   @supports (((-webkit-hyphens: none)) and (not (margin-trim: block))) or ((-moz-orient: inline) and (not (color: rgb(from red r g b)))) {
     *, :before, :after, ::backdrop {
+      --tw-translate-x: 0;
+      --tw-translate-y: 0;
+      --tw-translate-z: 0;
       --tw-rotate-x: initial;
       --tw-rotate-y: initial;
       --tw-rotate-z: initial;
@@ -55878,8 +56071,16 @@ function App() {
     left: 0;
   }
 
+  .left-1\/2 {
+    left: 50%;
+  }
+
   .left-3 {
     left: calc(var(--spacing) * 3);
+  }
+
+  .z-20 {
+    z-index: 20;
   }
 
   .z-50 {
@@ -55922,6 +56123,10 @@ function App() {
 
   .mb-2 {
     margin-bottom: calc(var(--spacing) * 2);
+  }
+
+  .ml-1 {
+    margin-left: var(--spacing);
   }
 
   .block {
@@ -56074,6 +56279,11 @@ function App() {
 
   .origin-top-left {
     transform-origin: 0 0;
+  }
+
+  .-translate-x-1\/2 {
+    --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
   }
 
   .transform {
@@ -56419,6 +56629,10 @@ function App() {
     font-size: .9em;
   }
 
+  .text-\[0\.82em\] {
+    font-size: .82em;
+  }
+
   .text-\[0\.92em\] {
     font-size: .92em;
   }
@@ -56485,6 +56699,11 @@ function App() {
 
   .shadow-lg {
     --tw-shadow: 0 10px 15px -3px var(--tw-shadow-color, #0000001a), 0 4px 6px -4px var(--tw-shadow-color, #0000001a);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+
+  .shadow-md {
+    --tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, #0000001a), 0 2px 4px -2px var(--tw-shadow-color, #0000001a);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
@@ -56560,6 +56779,14 @@ function App() {
     .hover\:opacity-80:hover {
       opacity: .8;
     }
+  }
+
+  .active\:scale-\[0\.98\]:active {
+    scale: .98;
+  }
+
+  .active\:scale-\[0\.99\]:active {
+    scale: .99;
   }
 
   .active\:cursor-grabbing:active {
@@ -56688,6 +56915,24 @@ input[type="range"].lab-slider::-moz-range-thumb {
   cursor: grab;
   border-radius: 50%;
   box-shadow: 0 1px 3px #00000047;
+}
+
+@property --tw-translate-x {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --tw-translate-y {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --tw-translate-z {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
 }
 
 @property --tw-rotate-x {
