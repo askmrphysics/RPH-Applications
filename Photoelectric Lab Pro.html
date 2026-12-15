@@ -14085,6 +14085,19 @@ function computeEscapeFraction(photonEnergyEv, workFunctionEv) {
 	return Math.min(.65, Math.max(0, baseYield));
 }
 /**
+* Geometric collection efficiency as a function of cathode concavity/convexity.
+* c = 1.0 places the paraboloid focus at the spherical collector (optimum = 1.0).
+* Moving toward flat (0), convex (< 0), or over-focused (> 1) causes emitted electrons
+* to diverge past the collector, reducing collected photocurrent; positive voltage V > 0
+* partially pulls diverging electrons back into the collector.
+*/
+function computeConcavityCollectionFactor(cathodeCurvature = 1, collectorVoltage = 0) {
+	const defocus = Math.abs(cathodeCurvature - 1);
+	if (defocus < 1e-4) return 1;
+	const pullBoost = Math.max(0, collectorVoltage) * .22;
+	return (1 + pullBoost) / (1 + pullBoost + .58 * Math.pow(defocus, 1.45));
+}
+/**
 * Computes photocurrent I(V) in microamperes (uA) for a given voltage V.
 * Uses a single unified C-infinity smooth, differentiable S-curve across (-Vc, +inf)
 * with no piecewise branch at V = 0, eliminating any cusp at the current axis.
@@ -14092,7 +14105,7 @@ function computeEscapeFraction(photonEnergyEv, workFunctionEv) {
 * - Passes smoothly through V = 0
 * - Follows an S-type shape down to exact 0 at V = -Vc
 */
-function computePhotocurrentCurvePoint(voltageV, photonEnergyEv, workFunctionEv, photonRate) {
+function computePhotocurrentCurvePoint(voltageV, photonEnergyEv, workFunctionEv, photonRate, cathodeCurvature = 1) {
 	const excess = photonEnergyEv - workFunctionEv;
 	if (excess <= 0 || photonRate <= 0) return {
 		currentUa: 0,
@@ -14115,9 +14128,11 @@ function computePhotocurrentCurvePoint(voltageV, photonEnergyEv, workFunctionEv,
 	const normLogistic = Math.max(0, (sNow - sStop) / (1 - sStop));
 	const tau = .14 * stoppingV + .08;
 	const smoothThreshold = 1 - Math.exp(-(voltageV + stoppingV) / tau);
+	const fraction = Math.max(0, Math.min(1, normLogistic * smoothThreshold));
+	const geomFactor = computeConcavityCollectionFactor(cathodeCurvature, voltageV);
 	return {
-		currentUa: saturationUa * Math.max(0, Math.min(1, normLogistic * smoothThreshold)),
-		saturationUa,
+		currentUa: saturationUa * fraction * geomFactor,
+		saturationUa: saturationUa * computeConcavityCollectionFactor(cathodeCurvature, 6),
 		stoppingV
 	};
 }
@@ -14139,7 +14154,7 @@ function getWorkFunctionEv(metalId, customWorkFunctionEv) {
 	const found = METALS.find((m) => m.id === metalId);
 	return found ? found.workFunctionEv : 2.28;
 }
-function computeDerivedPhysics(wavelengthNm, photonRate, collectorVoltage, metalId, customWorkFunctionEv, monochrome = false) {
+function computeDerivedPhysics(wavelengthNm, photonRate, collectorVoltage, metalId, customWorkFunctionEv, monochrome = false, cathodeCurvature = 1) {
 	const frequencyHz = wavelengthToFreqHz(wavelengthNm);
 	const frequencyTHz = frequencyHz / 1e14;
 	const photonEnergyEv = wavelengthToEnergyEv(wavelengthNm);
@@ -14155,7 +14170,7 @@ function computeDerivedPhysics(wavelengthNm, photonRate, collectorVoltage, metal
 	const stoppingVoltageV = keMaxEv;
 	const intensityWm2 = computeLightIntensityWm2(photonRate, photonEnergyEv);
 	const escapeFraction = computeEscapeFraction(photonEnergyEv, workFunctionEv);
-	const { currentUa, saturationUa } = computePhotocurrentCurvePoint(collectorVoltage, photonEnergyEv, workFunctionEv, photonRate);
+	const { currentUa, saturationUa } = computePhotocurrentCurvePoint(collectorVoltage, photonEnergyEv, workFunctionEv, photonRate, cathodeCurvature);
 	return {
 		frequencyHz,
 		frequencyTHz,
@@ -15264,26 +15279,27 @@ var PhotocurrentVsVoltageGraph = ({ params, physics, reference, onSetReference, 
 	const plotH = H - pad.t - pad.b;
 	const toPx = (v) => pad.l + (v - domain.x.min) / (domain.x.max - domain.x.min) * plotW;
 	const toPy = (iUa) => pad.t + (1 - (iUa - domain.y.min) / (domain.y.max - domain.y.min)) * plotH;
-	const buildCurvePath = (photonEv, phiEv, rate) => {
+	const buildCurvePath = (photonEv, phiEv, rate, curv = 1) => {
 		const samples = 140;
 		const pts = [];
 		for (let k = 0; k <= samples; k++) {
 			const v = domain.x.min + k / samples * (domain.x.max - domain.x.min);
-			const { currentUa } = computePhotocurrentCurvePoint(v, photonEv, phiEv, rate);
+			const { currentUa } = computePhotocurrentCurvePoint(v, photonEv, phiEv, rate, curv);
 			pts.push(`${k === 0 ? "M" : "L"}${toPx(v).toFixed(2)},${toPy(currentUa).toFixed(2)}`);
 		}
 		return pts.join(" ");
 	};
-	const livePath = (0, import_react.useMemo)(() => buildCurvePath(physics.photonEnergyEv, physics.workFunctionEv, params.photonRate), [
+	const livePath = (0, import_react.useMemo)(() => buildCurvePath(physics.photonEnergyEv, physics.workFunctionEv, params.photonRate, params.cathodeCurvature), [
 		physics.photonEnergyEv,
 		physics.workFunctionEv,
 		params.photonRate,
+		params.cathodeCurvature,
 		domain
 	]);
 	const refPath = (0, import_react.useMemo)(() => {
 		if (!reference) return null;
 		const refEv = 1239.841984 / reference.wavelengthNm;
-		return buildCurvePath(refEv, reference.workFunctionEv, reference.photonRate);
+		return buildCurvePath(refEv, reference.workFunctionEv, reference.photonRate, 1);
 	}, [reference, domain]);
 	const curveColor = (0, import_react.useMemo)(() => {
 		if (theme.isMonochrome) return "#000000";
@@ -53084,6 +53100,306 @@ function createAreaLightMaterial(intensity) {
 		emissiveIntensity: intensity
 	});
 }
+// src/utils/electrostatics.ts
+var CATHODE_X$1 = -2.3;
+var CATHODE_RADIUS$1 = .94;
+var ANODE_X$1 = 1.65;
+var ANODE_RADIUS$1 = .25;
+var TUBE_Y$1 = .65;
+var K_OPT = .06329113924050633;
+/** Complete elliptic integrals K(m) and E(m) via Arithmetic-Geometric Mean (AGM). */
+function ellipticKE(m) {
+	const mClamped = Math.max(0, Math.min(1 - 1e-11, m));
+	const mc = 1 - mClamped;
+	let a = 1;
+	let b = Math.sqrt(mc);
+	let sum = .5 * mClamped;
+	let pow2 = 1;
+	for (let iter = 0; iter < 6; iter++) {
+		const aNext = .5 * (a + b);
+		const bNext = Math.sqrt(a * b);
+		const cNext = .5 * (a - b);
+		sum += pow2 * cNext * cNext;
+		pow2 *= 2;
+		a = aNext;
+		b = bNext;
+		if (Math.abs(a - b) < 1e-10) break;
+	}
+	const K = Math.PI / (2 * a);
+	return {
+		K,
+		E: K * (1 - sum)
+	};
+}
+/** Unit-charge axisymmetric ring (or axial point if rs === 0) potential at (x, r). */
+function ringUnitPotential(x, r, xs, rs) {
+	const dx = x - xs;
+	if (rs <= 1e-6) return 1 / Math.max(1e-4, Math.hypot(dx, r));
+	const d1Sq = dx * dx + (r + rs) * (r + rs);
+	const d1 = Math.sqrt(Math.max(1e-8, d1Sq));
+	const { K } = ellipticKE(4 * r * rs / d1Sq);
+	return 2 * K / (Math.PI * d1);
+}
+/** Unit-charge axisymmetric ring (or axial point) electric field (Ex, Er) = -grad(Phi) at (x, r). */
+function ringUnitField(x, r, xs, rs) {
+	const dx = x - xs;
+	if (rs <= 1e-6) {
+		const dSq = Math.max(1e-7, dx * dx + r * r);
+		const invD3 = 1 / (dSq * Math.sqrt(dSq));
+		return [dx * invD3, r * invD3];
+	}
+	const d1Sq = dx * dx + (r + rs) * (r + rs);
+	const d2Sq = Math.max(1e-7, dx * dx + (r - rs) * (r - rs));
+	const d1 = Math.sqrt(Math.max(1e-8, d1Sq));
+	const { K, E } = ellipticKE(4 * r * rs / d1Sq);
+	const ex = 2 * dx * E / (Math.PI * d1 * d2Sq);
+	let er = 0;
+	if (r > 1e-5) er = (K - (rs * rs - r * r + dx * dx) / d2Sq * E) / (Math.PI * r * d1);
+	return [ex, er];
+}
+/** Solve A * q = b via Gaussian elimination with partial pivoting and Tikhonov regularization. */
+function solveLinearSystem(A, b, reg = 5e-4) {
+	const n = b.length;
+	const M = A.map((row, i) => {
+		const copy = row.slice();
+		copy[i] += reg;
+		copy.push(b[i]);
+		return copy;
+	});
+	for (let col = 0; col < n; col++) {
+		let pivotRow = col;
+		let maxVal = Math.abs(M[col][col]);
+		for (let row = col + 1; row < n; row++) {
+			const v = Math.abs(M[row][col]);
+			if (v > maxVal) {
+				maxVal = v;
+				pivotRow = row;
+			}
+		}
+		if (pivotRow !== col) {
+			const tmp = M[col];
+			M[col] = M[pivotRow];
+			M[pivotRow] = tmp;
+		}
+		const diag = Math.abs(M[col][col]) < 1e-12 ? 1e-12 : M[col][col];
+		for (let j = col; j <= n; j++) M[col][j] /= diag;
+		for (let row = 0; row < n; row++) {
+			if (row === col) continue;
+			const factor = M[row][col];
+			if (factor === 0) continue;
+			for (let j = col; j <= n; j++) M[row][j] -= factor * M[col][j];
+		}
+	}
+	return M.map((row) => row[n]);
+}
+/**
+* Solves Laplace's equation for the given cathode curvature parameter c
+* (where x(r) = CATHODE_X + c * K_OPT * r^2) and returns a fast field evaluator
+* returning the normalized direction ascending Phi (cathode -> collector).
+*/
+function buildElectrostaticFieldSolver(cathodeCurvature) {
+	const k = cathodeCurvature * K_OPT;
+	const collocation = [];
+	const sources = [];
+	const nCath = 11;
+	const backOffset = .12;
+	for (let i = 0; i < nCath; i++) {
+		const r = i / 10 * (CATHODE_RADIUS$1 * .96);
+		const xSurf = CATHODE_X$1 + k * r * r;
+		collocation.push({
+			x: xSurf,
+			r,
+			phi: 0
+		});
+		const nLen = Math.hypot(1, -2 * k * r);
+		const nx = 1 / nLen;
+		const nr = -2 * k * r / nLen;
+		const rs = i === 0 ? 0 : Math.max(.02, r - backOffset * nr);
+		sources.push({
+			x: xSurf - backOffset * nx,
+			r: rs,
+			q: 0
+		});
+	}
+	const nAnode = 8;
+	for (let i = 0; i < nAnode; i++) {
+		const alpha = i / 7 * Math.PI;
+		const xSurf = ANODE_X$1 - ANODE_RADIUS$1 * Math.cos(alpha);
+		const rSurf = ANODE_RADIUS$1 * Math.sin(alpha);
+		collocation.push({
+			x: xSurf,
+			r: rSurf,
+			phi: 1
+		});
+		const rInner = ANODE_RADIUS$1 * .44;
+		const xs = ANODE_X$1 - rInner * Math.cos(alpha);
+		const rs = i === 0 || i === 7 ? 0 : rInner * Math.sin(alpha);
+		sources.push({
+			x: xs,
+			r: rs,
+			q: 0
+		});
+	}
+	const N = collocation.length;
+	const A = Array.from({ length: N }, () => new Array(N).fill(0));
+	const b = new Array(N).fill(0);
+	for (let i = 0; i < N; i++) {
+		b[i] = collocation[i].phi;
+		for (let j = 0; j < N; j++) A[i][j] = ringUnitPotential(collocation[i].x, collocation[i].r, sources[j].x, sources[j].r);
+	}
+	const qVec = solveLinearSystem(A, b, 5e-4);
+	for (let j = 0; j < N; j++) sources[j].q = qVec[j];
+	const gradPhiDir = (x, r) => {
+		let ex = 0;
+		let er = 0;
+		for (let j = 0; j < sources.length; j++) {
+			const s = sources[j];
+			const [ux, ur] = ringUnitField(x, r, s.x, s.r);
+			ex += s.q * ux;
+			er += s.q * ur;
+		}
+		const gx = -ex;
+		const gr = r <= 1e-5 ? 0 : -er;
+		const mag = Math.hypot(gx, gr);
+		if (mag < 1e-9) return [1, 0];
+		return [gx / mag, gr / mag];
+	};
+	/** Integrate a streamline in 2D (x, r) from cathode dish at rStart using RK4. */
+	const traceMeridianCurve = (rStart) => {
+		const x0 = CATHODE_X$1 + k * rStart * rStart;
+		const nLen = Math.hypot(1, -2 * k * rStart);
+		const nx = 1 / nLen;
+		const nr = -2 * k * rStart / nLen;
+		const pts = [{
+			x: x0,
+			r: rStart
+		}];
+		let x = x0 + nx * .02;
+		let r = Math.max(0, rStart + nr * .02);
+		pts.push({
+			x,
+			r
+		});
+		const ds = .075;
+		const targetR = .262;
+		const maxSteps = 160;
+		for (let step = 0; step < maxSteps; step++) {
+			const distSqToAnode = (x - ANODE_X$1) * (x - ANODE_X$1) + r * r;
+			if (distSqToAnode <= targetR * targetR) {
+				const dist = Math.sqrt(Math.max(1e-6, distSqToAnode));
+				pts.push({
+					x: ANODE_X$1 + (x - ANODE_X$1) / dist * targetR,
+					r: r / dist * targetR
+				});
+				break;
+			}
+			const [k1x, k1r] = gradPhiDir(x, r);
+			const [k2x, k2r] = gradPhiDir(x + .5 * ds * k1x, Math.max(0, r + .5 * ds * k1r));
+			const [k3x, k3r] = gradPhiDir(x + .5 * ds * k2x, Math.max(0, r + .5 * ds * k2r));
+			const [k4x, k4r] = gradPhiDir(x + ds * k3x, Math.max(0, r + ds * k3r));
+			let dx = ds / 6 * (k1x + 2 * k2x + 2 * k3x + k4x);
+			let dr = ds / 6 * (k1r + 2 * k2r + 2 * k3r + k4r);
+			if (r > 3.2 || x > 4.15 || x < -4.3) {
+				const toAnodeX = ANODE_X$1 - x;
+				const toAnodeR = -r;
+				const dA = Math.hypot(toAnodeX, toAnodeR) || 1;
+				dx = toAnodeX / dA * ds;
+				dr = toAnodeR / dA * ds;
+			}
+			const nextX = x + dx;
+			const nextR = Math.max(0, r + dr);
+			const nextDist = Math.hypot(nextX - ANODE_X$1, nextR);
+			if (nextDist <= targetR) {
+				pts.push({
+					x: ANODE_X$1 + (nextX - ANODE_X$1) / Math.max(1e-5, nextDist) * targetR,
+					r: nextR / Math.max(1e-5, nextDist) * targetR
+				});
+				break;
+			}
+			x = nextX;
+			r = nextR;
+			pts.push({
+				x,
+				r
+			});
+		}
+		return pts;
+	};
+	/** Resample a traced polyline to a fixed number of arc-length-uniform points. */
+	const resampleMeridian = (raw, count) => {
+		const cumLen = [0];
+		for (let i = 1; i < raw.length; i++) cumLen.push(cumLen[i - 1] + Math.hypot(raw[i].x - raw[i - 1].x, raw[i].r - raw[i - 1].r));
+		const totalLen = cumLen[cumLen.length - 1] || 1;
+		const resampled = [];
+		let seg = 0;
+		for (let kIdx = 0; kIdx < count; kIdx++) {
+			const targetS = kIdx / (count - 1) * totalLen;
+			while (seg < cumLen.length - 2 && cumLen[seg + 1] < targetS) seg++;
+			const s0 = cumLen[seg];
+			const s1 = cumLen[seg + 1];
+			const f = s1 > s0 ? (targetS - s0) / (s1 - s0) : 0;
+			resampled.push({
+				x: raw[seg].x + (raw[seg + 1].x - raw[seg].x) * f,
+				r: raw[seg].r + (raw[seg + 1].r - raw[seg].r) * f
+			});
+		}
+		return resampled;
+	};
+	const CURVE_SAMPLE_COUNT = 23;
+	const TABLE_RADII_COUNT = 29;
+	const MAX_TRACE_R = CATHODE_RADIUS$1 * .96;
+	const meridianTable = [];
+	for (let m = 0; m < TABLE_RADII_COUNT; m++) {
+		const rVal = m / 28 * MAX_TRACE_R;
+		meridianTable.push(resampleMeridian(traceMeridianCurve(rVal), CURVE_SAMPLE_COUNT));
+	}
+	/** Fast continuous meridian lookup for any starting cathode radius rStart in [0, MAX_TRACE_R]. */
+	const sampleMeridian = (rStart, outPts) => {
+		const clampedR = Math.max(0, Math.min(MAX_TRACE_R, rStart));
+		const u = clampedR / MAX_TRACE_R * 28;
+		const i0 = Math.min(28, Math.floor(u));
+		const i1 = Math.min(28, i0 + 1);
+		const alpha = u - i0;
+		const row0 = meridianTable[i0];
+		const row1 = meridianTable[i1];
+		for (let p = 0; p < CURVE_SAMPLE_COUNT; p++) {
+			outPts[p].x = row0[p].x + (row1[p].x - row0[p].x) * alpha;
+			outPts[p].r = row0[p].r + (row1[p].r - row0[p].r) * alpha;
+		}
+		outPts[0].x = CATHODE_X$1 + k * clampedR * clampedR;
+		outPts[0].r = clampedR;
+		const midIdx = Math.floor(CURVE_SAMPLE_COUNT * .5);
+		const midX = outPts[midIdx].x;
+		const midR = outPts[midIdx].r;
+		const dxT = outPts[12].x - outPts[10].x;
+		const drT = outPts[12].r - outPts[10].r;
+		const tMag = Math.hypot(dxT, drT) || 1;
+		return {
+			midX,
+			midR,
+			tx: dxT / tMag,
+			tr: drT / tMag
+		};
+	};
+	/** Revolve a traced (x, r) meridian curve to 3D world space at azimuth theta. */
+	const buildCurveAtAngle = (meridian, theta) => {
+		const cosT = Math.cos(theta);
+		const sinT = Math.sin(theta);
+		const points = meridian.map((p) => new Vector3(p.x, TUBE_Y$1 + p.r * cosT, p.r * sinT));
+		const curve = new CatmullRomCurve3(points);
+		return {
+			points,
+			midPoint: curve.getPointAt(.52),
+			midTangent: curve.getTangentAt(.52).normalize()
+		};
+	};
+	return {
+		traceMeridianCurve,
+		buildCurveAtAngle,
+		sampleMeridian,
+		curveSampleCount: CURVE_SAMPLE_COUNT
+	};
+}
 // src/components/Photocell3D.tsx
 var MAX_PHOTONS = 75;
 var MAX_ELECTRONS = 110;
@@ -53153,14 +53469,15 @@ var EFIELD_COLORS = [
 		hex: "#111111"
 	}
 ];
-function cathodeXAtR(r) {
-	return CATHODE_X + r * r / (4 * FOCAL_LEN);
+function cathodeXAtR(r, curvature = 1) {
+	return CATHODE_X + curvature * r * r / (4 * FOCAL_LEN);
 }
 var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhoton, onToggleLabels, onToggleFieldLines, onChangeParams }) => {
 	const mountRef = (0, import_react.useRef)(null);
 	const labelRefs = (0, import_react.useRef)({});
 	const leaderLineRefs = (0, import_react.useRef)({});
 	const leaderCircleRefs = (0, import_react.useRef)({});
+	const focalLabelRef = (0, import_react.useRef)(null);
 	const liveRef = (0, import_react.useRef)({
 		params,
 		physics,
@@ -53176,9 +53493,12 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 		onFireSinglePhoton
 	};
 	const resetCameraRef = (0, import_react.useRef)(null);
-	const rebuildFieldRef = (0, import_react.useRef)(null);
+	const rebuildFieldSolverRef = (0, import_react.useRef)(null);
+	const rebuildCathodeRef = (0, import_react.useRef)(null);
+	const triggerFocalRevealRef = (0, import_react.useRef)(null);
 	const fireSinglePhotonRef = (0, import_react.useRef)(null);
 	const prevSingleNonceRef = (0, import_react.useRef)(singlePhotonNonce);
+	const prevCurvatureRef = (0, import_react.useRef)(params.cathodeCurvature);
 	const [webglError, setWebglError] = (0, import_react.useState)(null);
 	const [lampPosLabel, setLampPosLabel] = (0, import_react.useState)({ dist: 2.9 });
 	const [hoverMode, setHoverMode] = (0, import_react.useState)("none");
@@ -53189,8 +53509,15 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 		}
 	}, [singlePhotonNonce]);
 	(0, import_react.useEffect)(() => {
-		rebuildFieldRef.current?.(params.fieldLineDensity);
-	}, [params.fieldLineDensity]);
+		rebuildFieldSolverRef.current?.(params.cathodeCurvature);
+	}, [params.cathodeCurvature]);
+	(0, import_react.useEffect)(() => {
+		rebuildCathodeRef.current?.(params.cathodeCurvature);
+		if (params.cathodeCurvature !== prevCurvatureRef.current) {
+			prevCurvatureRef.current = params.cathodeCurvature;
+			triggerFocalRevealRef.current?.();
+		}
+	}, [params.cathodeCurvature]);
 	(0, import_react.useEffect)(() => {
 		const container = mountRef.current;
 		if (!container) return;
@@ -53335,29 +53662,64 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 			roughness: .28,
 			side: 2
 		});
-		const lathePts = [];
-		const dishSteps = 20;
-		for (let i = 0; i <= dishSteps; i++) {
-			const r = i / dishSteps * CATHODE_RADIUS;
-			const xOffset = r * r / (4 * FOCAL_LEN);
-			lathePts.push(new Vector2(r, xOffset));
-		}
-		for (let i = dishSteps; i >= 0; i--) {
-			const r = i / dishSteps * CATHODE_RADIUS;
-			const xOffset = r * r / (4 * FOCAL_LEN) - .085;
-			lathePts.push(new Vector2(r, xOffset));
-		}
-		const paraboloidGeo = new LatheGeometry(lathePts, 44);
-		paraboloidGeo.rotateZ(-Math.PI / 2);
-		const cathodeMesh = new Mesh(paraboloidGeo, cathodeMat);
+		const buildCathodeGeometry = (curvature) => {
+			const lathePts = [];
+			const dishSteps = 22;
+			for (let i = 0; i <= dishSteps; i++) {
+				const r = i / dishSteps * CATHODE_RADIUS;
+				const xOffset = curvature * r * r / (4 * FOCAL_LEN);
+				lathePts.push(new Vector2(r, xOffset));
+			}
+			for (let i = dishSteps; i >= 0; i--) {
+				const r = i / dishSteps * CATHODE_RADIUS;
+				const xOffset = curvature * r * r / (4 * FOCAL_LEN) - .085;
+				lathePts.push(new Vector2(r, xOffset));
+			}
+			const geo = new LatheGeometry(lathePts, 44);
+			geo.rotateZ(-Math.PI / 2);
+			return geo;
+		};
+		const cathodeMesh = new Mesh(buildCathodeGeometry(liveRef.current.params.cathodeCurvature), cathodeMat);
 		cathodeMesh.position.set(CATHODE_X, TUBE_Y, 0);
 		cathodeMesh.castShadow = true;
 		tubeGroup.add(cathodeMesh);
 		const cathodeRimGeo = new TorusGeometry(CATHODE_RADIUS, .022, 12, 48);
 		cathodeRimGeo.rotateY(Math.PI / 2);
 		const cathodeRim = new Mesh(cathodeRimGeo, cathodeMat);
-		cathodeRim.position.set(cathodeXAtR(CATHODE_RADIUS) - .02, TUBE_Y, 0);
+		cathodeRim.position.set(cathodeXAtR(CATHODE_RADIUS, liveRef.current.params.cathodeCurvature) - .02, TUBE_Y, 0);
 		tubeGroup.add(cathodeRim);
+		rebuildCathodeRef.current = (curvature) => {
+			const nextGeo = buildCathodeGeometry(curvature);
+			cathodeMesh.geometry.dispose();
+			cathodeMesh.geometry = nextGeo;
+			cathodeRim.position.x = cathodeXAtR(CATHODE_RADIUS, curvature) - .02;
+		};
+		const focalGroup = new Group();
+		focalGroup.position.set(ANODE_X, TUBE_Y, 0);
+		focalGroup.visible = false;
+		scene.add(focalGroup);
+		const focalCoreMat = new MeshBasicMaterial({
+			color: 0xf59e0b,
+			transparent: true,
+			opacity: 0,
+			depthTest: false
+		});
+		const focalCoreMesh = new Mesh(new SphereGeometry(.09, 20, 20), focalCoreMat);
+		focalCoreMesh.renderOrder = 20;
+		focalGroup.add(focalCoreMesh);
+		const focalRingMat = new MeshBasicMaterial({
+			color: 0xfbbf24,
+			transparent: true,
+			opacity: 0,
+			depthTest: false
+		});
+		const focalRingMesh = new Mesh(new TorusGeometry(.22, .02, 12, 36), focalRingMat);
+		focalRingMesh.renderOrder = 20;
+		focalGroup.add(focalRingMesh);
+		let focalFadeTimer = 0;
+		triggerFocalRevealRef.current = () => {
+			focalFadeTimer = 3.2;
+		};
 		const stemMat = new MeshStandardMaterial({
 			color: 9741240,
 			metalness: .85,
@@ -53869,81 +54231,166 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 		supplyKnob.add(supplyKnobLine);
 		supplySliderClickables.push(supplyKnob, supplySlot, supplyScalePlate);
 		const voltmeterGroup = new Group();
-		voltmeterGroup.position.set(0, -3.0999999999999996, 0);
+		voltmeterGroup.position.set(0, -2.58, 1.44);
 		circuitGroup.add(voltmeterGroup);
-		const shuntLeadGeo = new CylinderGeometry(.03, .03, 1.05, 10);
-		const leftShunt = new Mesh(shuntLeadGeo, wireMat);
-		leftShunt.position.set(-1.12, -2.5749999999999997, 0);
-		circuitGroup.add(leftShunt);
-		const rightShunt = new Mesh(shuntLeadGeo, wireMat);
-		rightShunt.position.set(1.12, -2.5749999999999997, 0);
-		circuitGroup.add(rightShunt);
-		const hShuntGeo = new CylinderGeometry(.03, .03, .62, 10);
-		hShuntGeo.rotateZ(Math.PI / 2);
-		const leftHShunt = new Mesh(hShuntGeo, wireMat);
-		leftHShunt.position.set(-.84, -3.0999999999999996, 0);
-		circuitGroup.add(leftHShunt);
-		const rightHShunt = new Mesh(hShuntGeo, wireMat);
-		rightHShunt.position.set(.84, -3.0999999999999996, 0);
-		circuitGroup.add(rightHShunt);
-		const voltmeterBox = new Mesh(new BoxGeometry(1.42, .84, .38), meterBoxMat);
+		const buildShuntLead = (xSide) => {
+			const leadPts = [
+				new Vector3(xSide * 1.12, CIRCUIT_Y_BOTTOM, 0),
+				new Vector3(xSide * 1.12, -2.64, 0),
+				new Vector3(xSide * 1.12, -2.64, 1.44),
+				new Vector3(xSide * .74, -2.58, 1.44)
+			];
+			const leadPath = new CurvePath();
+			for (let i = 0; i < leadPts.length - 1; i++) leadPath.add(new LineCurve3(leadPts[i], leadPts[i + 1]));
+			const leadMesh = new Mesh(new TubeGeometry(leadPath, 28, .03, 8, false), wireMat);
+			leadMesh.castShadow = true;
+			circuitGroup.add(leadMesh);
+			const tapJoint = new Mesh(new SphereGeometry(.06, 12, 12), lampTrimMat);
+			tapJoint.position.copy(leadPts[0]);
+			circuitGroup.add(tapJoint);
+			const terminalPlug = new Mesh(new SphereGeometry(.055, 12, 12), lampTrimMat);
+			terminalPlug.position.copy(leadPts[3]);
+			circuitGroup.add(terminalPlug);
+		};
+		buildShuntLead(-1);
+		buildShuntLead(1);
+		const voltmeterBox = new Mesh(new BoxGeometry(1.48, .24, .92), meterBoxMat);
 		voltmeterBox.castShadow = true;
+		voltmeterBox.receiveShadow = true;
 		voltmeterGroup.add(voltmeterBox);
 		const voltmeterDisp = createMeterDisplay();
-		const voltmeterFace = new Mesh(new PlaneGeometry(1.26, .7), new MeshBasicMaterial({ map: voltmeterDisp.tex }));
-		voltmeterFace.position.z = .195;
+		const voltmeterFace = new Mesh(new PlaneGeometry(1.32, .78), new MeshBasicMaterial({ map: voltmeterDisp.tex }));
+		voltmeterFace.rotation.x = -Math.PI / 2;
+		voltmeterFace.position.y = .123;
 		voltmeterGroup.add(voltmeterFace);
 		const fieldGroup = new Group();
 		scene.add(fieldGroup);
-		const fieldLineMat = new MeshBasicMaterial({ color: 255 });
 		const fieldArrowConeGeo = new ConeGeometry(.055, .16, 10);
-		const fieldArrowCones = [];
-		const buildFieldLines = (density) => {
-			while (fieldGroup.children.length > 0) {
-				const ch = fieldGroup.children[0];
-				fieldGroup.remove(ch);
-				if (ch.geometry && ch.geometry !== fieldArrowConeGeo) ch.geometry.dispose();
-			}
-			fieldArrowCones.length = 0;
-			const addCurvedFieldLine = (rStart, theta) => {
-				const x0 = cathodeXAtR(rStart);
-				const p0 = new Vector3(x0, TUBE_Y + rStart * Math.cos(theta), rStart * Math.sin(theta));
-				const rEnd = .26;
-				const endAngleBias = rStart > .01 ? Math.min(Math.PI * .48, rStart / CATHODE_RADIUS * 1.15) : 0;
-				const pEnd = new Vector3(ANODE_X - rEnd * Math.cos(endAngleBias), TUBE_Y + rEnd * Math.sin(endAngleBias) * Math.cos(theta), rEnd * Math.sin(endAngleBias) * Math.sin(theta));
-				const curve = new CatmullRomCurve3([
-					p0,
-					new Vector3(x0 + .85, TUBE_Y + rStart * .94 * Math.cos(theta), rStart * .94 * Math.sin(theta)),
-					new Vector3(.2999999999999998, TUBE_Y + rStart * .62 * Math.cos(theta), rStart * .62 * Math.sin(theta)),
-					new Vector3(1.0999999999999999, TUBE_Y + rStart * .25 * Math.cos(theta), rStart * .25 * Math.sin(theta)),
-					pEnd
-				]);
-				const lineMesh = new Mesh(new TubeGeometry(curve, 32, .014, 6, false), fieldLineMat);
-				fieldGroup.add(lineMesh);
-				const midPt = curve.getPointAt(.52);
-				const midTan = curve.getTangentAt(.52).normalize();
-				const cone = new Mesh(fieldArrowConeGeo, fieldLineMat);
-				cone.position.copy(midPt);
-				fieldGroup.add(cone);
-				fieldArrowCones.push({
-					mesh: cone,
-					tangent: midTan
+		let activeSolver = buildElectrostaticFieldSolver(liveRef.current.params.cathodeCurvature);
+		const FIELD_CURVE_PTS = activeSolver.curveSampleCount;
+		const FIELD_RADIAL_SIDES = 6;
+		const FIELD_EDGE_R = CATHODE_RADIUS * .96;
+		const sharedTubeIndices = [];
+		for (let p = 0; p < FIELD_CURVE_PTS - 1; p++) for (let s = 0; s < FIELD_RADIAL_SIDES; s++) {
+			const sNext = (s + 1) % FIELD_RADIAL_SIDES;
+			const a = p * FIELD_RADIAL_SIDES + s;
+			const b = (p + 1) * FIELD_RADIAL_SIDES + s;
+			const c = (p + 1) * FIELD_RADIAL_SIDES + sNext;
+			const d = p * FIELD_RADIAL_SIDES + sNext;
+			sharedTubeIndices.push(a, b, d, b, c, d);
+		}
+		const RING_RAY_COUNTS = [
+			1,
+			6,
+			12,
+			18,
+			24
+		];
+		const RING_AZ_PHASES = [
+			0,
+			0,
+			Math.PI / 12,
+			0,
+			Math.PI / 24
+		];
+		const fieldRings = [];
+		const meridianWorkBuf = Array.from({ length: FIELD_CURVE_PTS }, () => ({
+			x: 0,
+			r: 0
+		}));
+		const meridianNormals = Array.from({ length: FIELD_CURVE_PTS }, () => ({
+			nx: 0,
+			nr: 1
+		}));
+		RING_RAY_COUNTS.forEach((rayCount, ringIdx) => {
+			const mat = new MeshBasicMaterial({
+				color: 255,
+				transparent: true,
+				opacity: 1
+			});
+			const tubeRadius = ringIdx === 0 ? .0155 : .0135;
+			const phase = RING_AZ_PHASES[ringIdx];
+			const lines = [];
+			for (let j = 0; j < rayCount; j++) {
+				const theta = phase + j / rayCount * Math.PI * 2;
+				const posArr = new Float32Array(FIELD_CURVE_PTS * FIELD_RADIAL_SIDES * 3);
+				const geo = new BufferGeometry();
+				geo.setAttribute("position", new BufferAttribute(posArr, 3));
+				geo.setIndex(sharedTubeIndices);
+				const tubeMesh = new Mesh(geo, mat);
+				tubeMesh.frustumCulled = false;
+				fieldGroup.add(tubeMesh);
+				const coneMesh = new Mesh(fieldArrowConeGeo, mat);
+				coneMesh.frustumCulled = false;
+				fieldGroup.add(coneMesh);
+				lines.push({
+					tubeMesh,
+					coneMesh,
+					posArr,
+					tangent: new Vector3(1, 0, 0),
+					cosT: Math.cos(theta),
+					sinT: Math.sin(theta)
 				});
-			};
-			addCurvedFieldLine(0, 0);
-			const outerCount = Math.max(3, density);
-			const innerCount = Math.max(2, Math.round(density * .55));
-			for (let i = 0; i < outerCount; i++) {
-				const theta = i / outerCount * Math.PI * 2;
-				addCurvedFieldLine(CATHODE_RADIUS * .84, theta);
 			}
-			for (let i = 0; i < innerCount; i++) {
-				const theta = (i + .5) / innerCount * Math.PI * 2;
-				addCurvedFieldLine(CATHODE_RADIUS * .44, theta);
+			fieldRings.push({
+				ringIndex: ringIdx,
+				tubeRadius,
+				mat,
+				lines,
+				lastR: -1,
+				dirty: true
+			});
+		});
+		const updateRingGeometryInPlace = (ring, rStart) => {
+			const midInfo = activeSolver.sampleMeridian(rStart, meridianWorkBuf);
+			for (let p = 0; p < FIELD_CURVE_PTS; p++) {
+				const pPrev = Math.max(0, p - 1);
+				const pNext = Math.min(FIELD_CURVE_PTS - 1, p + 1);
+				const dx = meridianWorkBuf[pNext].x - meridianWorkBuf[pPrev].x;
+				const dr = meridianWorkBuf[pNext].r - meridianWorkBuf[pPrev].r;
+				const mag = Math.hypot(dx, dr) || 1;
+				meridianNormals[p].nx = -dr / mag;
+				meridianNormals[p].nr = dx / mag;
 			}
+			const rad = ring.tubeRadius;
+			for (let li = 0; li < ring.lines.length; li++) {
+				const line = ring.lines[li];
+				const { posArr, cosT, sinT } = line;
+				const bx = 0;
+				const by = -sinT;
+				const bz = cosT;
+				for (let p = 0; p < FIELD_CURVE_PTS; p++) {
+					const cx = meridianWorkBuf[p].x;
+					const cr = meridianWorkBuf[p].r;
+					const cy = TUBE_Y + cr * cosT;
+					const cz = cr * sinT;
+					const nx = meridianNormals[p].nx;
+					const nr = meridianNormals[p].nr;
+					const n3x = nx;
+					const n3y = nr * cosT;
+					const n3z = nr * sinT;
+					for (let s = 0; s < FIELD_RADIAL_SIDES; s++) {
+						const phi = s / FIELD_RADIAL_SIDES * Math.PI * 2;
+						const cPhi = Math.cos(phi) * rad;
+						const sPhi = Math.sin(phi) * rad;
+						const vIdx = (p * FIELD_RADIAL_SIDES + s) * 3;
+						posArr[vIdx] = cx + n3x * cPhi + bx * sPhi;
+						posArr[vIdx + 1] = cy + n3y * cPhi + by * sPhi;
+						posArr[vIdx + 2] = cz + n3z * cPhi + bz * sPhi;
+					}
+				}
+				const posAttr = line.tubeMesh.geometry.getAttribute("position");
+				posAttr.needsUpdate = true;
+				line.coneMesh.position.set(midInfo.midX, TUBE_Y + midInfo.midR * cosT, midInfo.midR * sinT);
+				line.tangent.set(midInfo.tx, midInfo.tr * cosT, midInfo.tr * sinT).normalize();
+			}
+			ring.lastR = rStart;
+			ring.dirty = false;
 		};
-		rebuildFieldRef.current = buildFieldLines;
-		buildFieldLines(liveRef.current.params.fieldLineDensity);
+		rebuildFieldSolverRef.current = (curvature) => {
+			activeSolver = buildElectrostaticFieldSolver(curvature);
+			for (let k = 0; k < fieldRings.length; k++) fieldRings[k].dirty = true;
+		};
 		const photonMat = new MeshBasicMaterial({ color: 3718648 });
 		const photonLineMat = new LineBasicMaterial({ color: 3718648 });
 		const wavePts = [];
@@ -54069,9 +54516,9 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 			},
 			{
 				id: "voltmeter",
-				anchorWorld: new Vector3(.72, -3.0999999999999996, 0),
+				anchorWorld: new Vector3(.74, -2.56, 1.44),
 				pushX: 1,
-				pushY: .1
+				pushY: .25
 			}
 		];
 		const obstacleWorldBoxes = [
@@ -54084,8 +54531,8 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 				max: new Vector3(1.12, -1.3099999999999998, 0)
 			},
 			{
-				min: new Vector3(-.78, -3.57, 0),
-				max: new Vector3(.78, -2.63, 0)
+				min: new Vector3(-.8, -2.7, 1.92),
+				max: new Vector3(.8, -2.42, .96)
 			},
 			{
 				min: new Vector3(-2.65, -.5299999999999999, 0),
@@ -54099,6 +54546,8 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 		let frameId = 0;
 		let disposed = false;
 		let singleFlashTimer = 0;
+		let visualFieldV = liveRef.current.params.collectorVoltage;
+		let visualRingLevel = 1 + (liveRef.current.params.fieldLineDensity - 3) / 12 * 2.85 * Math.pow(Math.min(1, Math.abs(visualFieldV) / 6), .85);
 		const V_KINEMATIC_SCALE = 2.55;
 		const GAP_DIST = 3.6999999999999997;
 		const triggerCapturePulse = () => {
@@ -54118,18 +54567,22 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 			wireCurve.getPointAt(0, slot.mesh.position);
 			slot.mesh.visible = true;
 		};
-		const spawnElectron = (origin, curPhysics, voltage, fromSingleShot = false) => {
+		const spawnElectron = (origin, curPhysics, voltage, curvature, fromSingleShot = false) => {
 			const slot = electrons.find((e) => !e.active);
 			if (!slot) return;
 			const keNorm = Math.random() < (fromSingleShot ? .5 : .3) ? .9 + Math.random() * .1 : fromSingleShot ? .42 + Math.random() * .46 : .12 + Math.random() * .78;
 			const keEv = Math.max(.015, curPhysics.keMaxEv * keNorm);
-			const vx0 = V_KINEMATIC_SCALE * Math.sqrt(keEv);
-			const speedMag = Math.max(.55, vx0);
+			const speedMag = Math.max(.55, V_KINEMATIC_SCALE * Math.sqrt(keEv));
 			const dyFromAxis = origin.y - TUBE_Y;
 			const dzFromAxis = origin.z;
-			const lateralFactor = voltage >= .4 ? .18 : voltage >= 0 ? .3 : .42;
-			const vy0 = (Math.random() - .5) * speedMag * lateralFactor - dyFromAxis * .16;
-			const vz0 = (Math.random() - .5) * speedMag * lateralFactor - dzFromAxis * .16;
+			const aimX = 1;
+			const aimY = -(curvature / FOCAL_LEN) * dyFromAxis;
+			const aimZ = -(curvature / FOCAL_LEN) * dzFromAxis;
+			const aimLen = Math.hypot(aimX, aimY, aimZ) || 1;
+			const spread = (Math.abs(curvature - 1) < .05 ? .1 : .16) * (voltage < 0 ? 1.3 : 1);
+			const vx0 = aimX / aimLen * speedMag;
+			const vy0 = aimY / aimLen * speedMag + (Math.random() - .5) * speedMag * spread;
+			const vz0 = aimZ / aimLen * speedMag + (Math.random() - .5) * speedMag * spread;
 			slot.active = true;
 			slot.fromSingleShot = fromSingleShot;
 			slot.stage = "vacuum";
@@ -54148,9 +54601,10 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 			if (!slot) return;
 			const aimDir = new Vector3().subVectors(CATHODE_CENTER, lampGroup.position).normalize();
 			const apertureCenter = new Vector3().copy(lampGroup.position).addScaledVector(aimDir, .72);
+			const curCurvature = liveRef.current.params.cathodeCurvature;
 			const r = singleShot ? (.14 + Math.random() * .48) * CATHODE_RADIUS : Math.sqrt(Math.random()) * (CATHODE_RADIUS * .88);
 			const theta = Math.random() * Math.PI * 2;
-			const target = new Vector3(cathodeXAtR(r), TUBE_Y + r * Math.cos(theta), r * Math.sin(theta));
+			const target = new Vector3(cathodeXAtR(r, curCurvature), TUBE_Y + r * Math.cos(theta), r * Math.sin(theta));
 			const ortho = new Vector3(-aimDir.y, aimDir.x, 0).normalize();
 			const startPos = new Vector3().copy(apertureCenter).addScaledVector(ortho, singleShot ? 0 : (Math.random() - .5) * .36);
 			if (!singleShot) startPos.z += (Math.random() - .5) * .36;
@@ -54214,14 +54668,34 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 			supplyFillMat.color.set(mono ? "#ffffff" : p.collectorVoltage >= 0 ? th.vars.positiveColor : th.vars.negativeColor);
 			electronMat.color.set(mono ? "#000000" : th.vars.accent);
 			pulseMat.color.set(mono ? "#000000" : th.vars.accent);
-			fieldGroup.visible = p.showFieldLines && Math.abs(p.collectorVoltage) > .03;
+			const vMag = Math.abs(visualFieldV);
+			fieldGroup.visible = p.showFieldLines && vMag > .025;
 			if (fieldGroup.visible) {
-				fieldLineMat.color.set(mono ? "#000000" : p.fieldLineColor);
-				const dirSign = p.collectorVoltage > 0 ? -1 : 1;
-				for (let i = 0; i < fieldArrowCones.length; i++) {
-					const item = fieldArrowCones[i];
-					_tmpVec.copy(item.tangent).multiplyScalar(dirSign);
-					item.mesh.quaternion.setFromUnitVectors(_upVec, _tmpVec);
+				const vFrac = Math.min(1, vMag / 6);
+				const dirSign = visualFieldV > 0 ? -1 : 1;
+				const fieldColor = mono ? "#000000" : p.fieldLineColor;
+				const rampGain = Math.min(1, vFrac * 7.5);
+				const K = Math.max(1, visualRingLevel);
+				for (let k = 0; k < fieldRings.length; k++) {
+					const ring = fieldRings[k];
+					const effectiveAlpha = (k <= 1 ? 1 : Math.max(0, Math.min(1, (visualRingLevel - (k - .96)) / .72))) * rampGain;
+					const isVisible = effectiveAlpha > .02;
+					for (let li = 0; li < ring.lines.length; li++) {
+						ring.lines[li].tubeMesh.visible = isVisible;
+						ring.lines[li].coneMesh.visible = isVisible;
+					}
+					if (!isVisible) continue;
+					const targetR = k === 0 ? 0 : FIELD_EDGE_R * Math.sqrt((1 + 3 * k * k) / (1 + 3 * Math.max(k, K) * (Math.max(k, K) + 1)));
+					if (ring.dirty || Math.abs(targetR - ring.lastR) > 8e-4) updateRingGeometryInPlace(ring, targetR);
+					ring.mat.color.set(fieldColor);
+					ring.mat.opacity = Math.min(.95, .16 + effectiveAlpha * .79);
+					const coneScale = .48 + effectiveAlpha * .52;
+					for (let li = 0; li < ring.lines.length; li++) {
+						const line = ring.lines[li];
+						line.coneMesh.scale.set(coneScale, coneScale, coneScale);
+						_tmpVec.copy(line.tangent).multiplyScalar(dirSign);
+						line.coneMesh.quaternion.setFromUnitVectors(_upVec, _tmpVec);
+					}
 				}
 			}
 			if (now - lastUiSync > 80) {
@@ -54269,6 +54743,12 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 				y1: 0,
 				x2: Math.min(w * .62, 460),
 				y2: 56
+			});
+			obstacles.push({
+				x1: 0,
+				y1: 88,
+				x2: 225,
+				y2: 245
 			});
 			obstacles.push({
 				x1: Math.max(0, w - 235),
@@ -54381,6 +54861,21 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 					circleEl.style.opacity = "1";
 				}
 			});
+			const fEl = focalLabelRef.current;
+			if (fEl) {
+				const focalAlpha = Math.max(0, Math.min(1, focalFadeTimer / 1.2));
+				if (focalAlpha <= .02) fEl.style.opacity = "0";
+				else {
+					_projVec.copy(focalGroup.position).project(camera);
+					if (_projVec.z > 1 || _projVec.z < -1) fEl.style.opacity = "0";
+					else {
+						const fx = (_projVec.x + 1) / 2 * w;
+						const fy = (-_projVec.y + 1) / 2 * h - 22;
+						fEl.style.opacity = focalAlpha.toFixed(2);
+						fEl.style.transform = `translate(-50%, -100%) translate(${fx.toFixed(1)}px, ${fy.toFixed(1)}px) scale(${scale.toFixed(2)})`;
+					}
+				}
+			}
 		};
 		const afterDraw = (cb) => {
 			const gl = renderer.getContext();
@@ -54406,6 +54901,30 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 			lampFirePressTimer = Math.max(0, lampFirePressTimer - rawDt);
 			singleFlashTimer = Math.max(0, singleFlashTimer - rawDt);
 			lampFireBtn.position.z = lampFirePressTimer > 0 ? .478 : .505;
+			const diffFieldV = p.collectorVoltage - visualFieldV;
+			if (Math.abs(diffFieldV) < .004) visualFieldV = p.collectorVoltage;
+			else visualFieldV += diffFieldV * Math.min(1, rawDt * 14);
+			const targetRingLevel = 1 + (1.15 + Math.max(0, Math.min(1, (p.fieldLineDensity - 3) / 12)) * 2.85 - 1) * Math.pow(Math.min(1, Math.abs(visualFieldV) / 6), .85);
+			const diffRingLevel = targetRingLevel - visualRingLevel;
+			if (Math.abs(diffRingLevel) < .002) visualRingLevel = targetRingLevel;
+			else visualRingLevel += diffRingLevel * Math.min(1, rawDt * 12);
+			focalFadeTimer = Math.max(0, focalFadeTimer - rawDt);
+			const focalAlpha = Math.max(0, Math.min(1, focalFadeTimer / 1.2));
+			if (focalAlpha > .01) {
+				const c = p.cathodeCurvature;
+				const rawFocusX = Math.abs(c) >= .05 ? CATHODE_X + FOCAL_LEN / c : 99;
+				const clampedX = Math.max(-4.8, Math.min(4.8, rawFocusX));
+				focalGroup.position.set(clampedX, TUBE_Y, 0);
+				focalRingMesh.quaternion.copy(camera.quaternion);
+				const pulseScale = 1 + .08 * Math.sin(now * .007);
+				focalRingMesh.scale.set(pulseScale, pulseScale, pulseScale);
+				const monoFocal = liveRef.current.theme.isMonochrome;
+				focalCoreMat.color.set(monoFocal ? "#111111" : "#f59e0b");
+				focalRingMat.color.set(monoFocal ? "#000000" : "#fbbf24");
+				focalCoreMat.opacity = focalAlpha * .95;
+				focalRingMat.opacity = focalAlpha * .9;
+				focalGroup.visible = true;
+			} else focalGroup.visible = false;
 			controls.update();
 			syncMaterialsAndMeters(now);
 			if (dt > 0) {
@@ -54426,7 +54945,7 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 						pt.active = false;
 						pt.group.visible = false;
 						const emitProb = pt.singleShot ? 1 : Math.max(.22, ph.escapeFraction * 1.45);
-						if (ph.aboveThreshold && Math.random() < emitProb) spawnElectron(pt.pos, ph, p.collectorVoltage, pt.singleShot);
+						if (ph.aboveThreshold && Math.random() < emitProb) spawnElectron(pt.pos, ph, p.collectorVoltage, p.cathodeCurvature, pt.singleShot);
 					}
 				}
 				const accelX = V_KINEMATIC_SCALE * V_KINEMATIC_SCALE * p.collectorVoltage / (2 * GAP_DIST);
@@ -54462,7 +54981,7 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 					const dzA = 0 - el.pos.z;
 					const distToCenter = Math.hypot(dxA, dyA, dzA);
 					if (p.collectorVoltage > .02) {
-						const pullStrength = (1.6 + p.collectorVoltage * 1.95) / Math.max(.45, distToCenter);
+						const pullStrength = p.collectorVoltage * 2.15 / Math.max(.45, distToCenter);
 						el.vel.x += dxA / Math.max(.1, distToCenter) * pullStrength * .45 * dt;
 						el.vel.y += dyA / Math.max(.1, distToCenter) * pullStrength * 1.75 * dt;
 						el.vel.z += dzA / Math.max(.1, distToCenter) * pullStrength * 1.75 * dt;
@@ -54569,6 +55088,16 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 			window.removeEventListener("pointermove", onPointerMove);
 			window.removeEventListener("pointerup", onPointerUp);
 			controls.dispose();
+			fieldRings.forEach((ring) => {
+				ring.lines.forEach((line) => line.tubeMesh.geometry.dispose());
+				ring.mat.dispose();
+			});
+			fieldArrowConeGeo.dispose();
+			cathodeMesh.geometry.dispose();
+			focalCoreMesh.geometry.dispose();
+			focalCoreMat.dispose();
+			focalRingMesh.geometry.dispose();
+			focalRingMat.dispose();
 			envTex.dispose();
 			lampScaleTex.dispose();
 			lampFireTex.dispose();
@@ -54581,6 +55110,10 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 	}, []);
 	const currentReadingText = physics.photocurrentUa >= 10 ? `${physics.photocurrentUa.toFixed(1)} μA` : `${physics.photocurrentUa.toFixed(2)} μA`;
 	const annotScale = params.displayAnnotScale;
+	const curC = params.cathodeCurvature;
+	const focusStatusLabel = Math.abs(curC - 1) < .05 ? "Focused (Optimum)" : Math.abs(curC) < .05 ? "Flat (F → ∞)" : curC < 0 ? "Convex (Virtual F)" : curC > 1 ? "Over-focused" : "Under-focused";
+	const focusCapturePct = Math.round(computeConcavityCollectionFactor(curC, params.collectorVoltage) * 100);
+	const focalDistText = Math.abs(curC) < .05 ? "∞" : `${(FOCAL_LEN / curC).toFixed(2)}`;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "relative w-full h-full overflow-hidden select-none",
 		children: [
@@ -54623,9 +55156,9 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 					style: { opacity: params.showLabels3D ? 1 : 0 }
 				})] }, `ldr-${id}`))
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "pointer-events-none absolute inset-0 overflow-hidden",
-				children: [
+				children: [[
 					{
 						id: "cathode",
 						text: "Paraboloid Cathode"
@@ -54666,7 +55199,22 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 						borderColor: theme.vars.borderHairline
 					},
 					children: lbl.text
-				}, lbl.id))
+				}, lbl.id)), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					ref: focalLabelRef,
+					className: "absolute top-0 left-0 px-2 py-0.5 text-[11px] font-semibold rounded border whitespace-nowrap shadow-md origin-bottom",
+					style: {
+						opacity: 0,
+						backgroundColor: theme.isMonochrome ? "#ffffff" : "#fef3c7",
+						borderColor: theme.isMonochrome ? "#000000" : "#f59e0b",
+						color: theme.isMonochrome ? "#000000" : "#92400e"
+					},
+					children: [
+						"Focal Point F (",
+						focalDistText,
+						") · ",
+						focusStatusLabel
+					]
+				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "absolute top-3 left-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 rounded border origin-top-left",
@@ -54712,6 +55260,77 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 						className: "font-mono-tabular font-semibold",
 						children: physics.aboveThreshold ? `${physics.keMaxEv.toFixed(2)} eV` : "0.00 eV (Below f₀)"
 					})] })
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "absolute top-24 left-3 w-52 px-3 py-2 rounded border space-y-1.5 shadow-sm",
+				style: {
+					backgroundColor: theme.vars.bgPanel,
+					borderColor: theme.vars.borderHairline,
+					color: theme.vars.textPrimary
+				},
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center justify-between gap-1 text-[11px]",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+							htmlFor: "embed-cathode-curvature",
+							className: "font-semibold",
+							children: "Cathode Shape"
+						}), Math.abs(curC - 1) >= .04 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: () => onChangeParams({ cathodeCurvature: 1 }),
+							className: "px-1.5 py-0.5 rounded border text-[10px] font-semibold cursor-pointer",
+							style: {
+								backgroundColor: theme.vars.accentSoft,
+								borderColor: theme.vars.accent,
+								color: theme.vars.accent
+							},
+							children: "Reset Focus"
+						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[10px] font-mono-tabular font-bold",
+							style: { color: theme.vars.accent },
+							children: "Focused"
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+						id: "embed-cathode-curvature",
+						type: "range",
+						min: -2.5,
+						max: 3.5,
+						step: .05,
+						value: curC,
+						onChange: (e) => onChangeParams({ cathodeCurvature: Number(e.target.value) }),
+						className: "lab-slider"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center justify-between text-[10px]",
+						style: { color: theme.vars.textMuted },
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Convex" }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Flat" }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "font-semibold",
+								style: { color: theme.vars.textPrimary },
+								children: "Focus"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Deep" })
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center justify-between text-[10.5px] pt-1 border-t font-mono-tabular",
+						style: {
+							borderColor: theme.vars.borderHairline,
+							color: theme.vars.textSecondary
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "truncate",
+							children: focusStatusLabel
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "font-bold shrink-0",
+							style: { color: theme.vars.accent },
+							children: [focusCapturePct, "% hit"]
+						})]
+					})
 				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -55154,6 +55773,7 @@ function App() {
 		showFieldLines: false,
 		fieldLineDensity: 7,
 		fieldLineColor: "#0000ff",
+		cathodeCurvature: 1,
 		simSpeed: 1,
 		displayAnnotScale: 1,
 		controlsScale: 1
@@ -55179,7 +55799,7 @@ function App() {
 	const [isCssFullscreen, setIsCssFullscreen] = (0, import_react.useState)(false);
 	const [exporting, setExporting] = (0, import_react.useState)(false);
 	const [singlePhotonNonce, setSinglePhotonNonce] = (0, import_react.useState)(0);
-	const physics = (0, import_react.useMemo)(() => computeDerivedPhysics(params.wavelengthNm, params.photonRate, params.collectorVoltage, params.metalId, params.customWorkFunctionEv, theme.isMonochrome), [params, theme.isMonochrome]);
+	const physics = (0, import_react.useMemo)(() => computeDerivedPhysics(params.wavelengthNm, params.photonRate, params.collectorVoltage, params.metalId, params.customWorkFunctionEv, theme.isMonochrome, params.cathodeCurvature), [params, theme.isMonochrome]);
 	(0, import_react.useEffect)(() => {
 		const root = document.documentElement;
 		const v = theme.vars;
@@ -55238,7 +55858,8 @@ function App() {
 			photonRate: sc.params.photonRate,
 			collectorVoltage: sc.params.collectorVoltage,
 			metalId: sc.params.metalId,
-			customWorkFunctionEv: null
+			customWorkFunctionEv: null,
+			cathodeCurvature: 1
 		}));
 		if (sc.reference) setReference(sc.reference);
 		else {
@@ -56048,6 +56669,10 @@ function App() {
     top: calc(var(--spacing) * 14);
   }
 
+  .top-24 {
+    top: calc(var(--spacing) * 24);
+  }
+
   .right-0 {
     right: 0;
   }
@@ -56272,6 +56897,10 @@ function App() {
 
   .shrink-0 {
     flex-shrink: 0;
+  }
+
+  .origin-bottom {
+    transform-origin: bottom;
   }
 
   .origin-center {
@@ -56640,6 +57269,10 @@ function App() {
 
   .text-\[1em\] {
     font-size: 1em;
+  }
+
+  .text-\[10\.5px\] {
+    font-size: 10.5px;
   }
 
   .text-\[10px\] {
