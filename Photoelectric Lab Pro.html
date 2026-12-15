@@ -54238,7 +54238,8 @@ var Photocell3D = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhot
 			const w = renderer.domElement.clientWidth;
 			const h = renderer.domElement.clientHeight;
 			const scale = p.displayAnnotScale;
-			labelDefs[2].anchorWorld.set(lampGroup.position.x, lampGroup.position.y + 1.12, 0);
+			lampGroup.updateMatrixWorld();
+			handleGrip.getWorldPosition(labelDefs[2].anchorWorld);
 			const obstacles = obstacleWorldBoxes.map((b) => {
 				const pMin = _projVec.copy(b.min).project(camera);
 				const xMin = (pMin.x + 1) / 2 * w;
