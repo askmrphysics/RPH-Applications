@@ -15998,20 +15998,27 @@ var KeyRelationshipsModal = ({ params, physics, theme }) => {
 								},
 								children: "2. Maximum Kinetic Energy of Ejected Electrons"
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "font-mono-tabular font-semibold",
 								style: {
 									color: theme.vars.accent,
 									fontSize: "1.12em",
 									marginBottom: "0.4em"
 								},
-								children: "E_k,max = h f − W = h c / λ − W = e V_c"
+								children: [
+									"E",
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "k,max" }),
+									" = h f − W = h c / λ − W = eV",
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "c" })
+								]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "font-mono-tabular space-y-[0.3em]",
 								style: { color: theme.vars.textSecondary },
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-									"E_k,max = ",
+									"E",
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "k,max" }),
+									" = ",
 									physics.photonEnergyEv.toFixed(3),
 									" eV − ",
 									physics.workFunctionEv.toFixed(2),
@@ -16022,7 +16029,11 @@ var KeyRelationshipsModal = ({ params, physics, theme }) => {
 										children: physics.aboveThreshold ? `${physics.keMaxEv.toFixed(3)} eV (${formatSci(physics.keMaxJ, 2)} J)` : "0.000 eV (no emission: hf < W)"
 									})
 								] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-									"Stopping Potential: V_c = E_k,max / e =",
+									"Stopping Potential: V",
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "c" }),
+									" = E",
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "k,max" }),
+									" / e =",
 									" ",
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
 										style: { color: theme.vars.textPrimary },
