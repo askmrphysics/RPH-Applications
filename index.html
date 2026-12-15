@@ -1104,7 +1104,7 @@
          - category: "Calculus & DE" | "Vectors & 3D" | "Algebra & Trig" | "Physics" | "Utilities"
          - summary:  Short 1-line description
          - motif:    "parametric" | "quadratic" | "studio" | "vector" | "calculator"
-                     | "trig" | "reciprocal-trig" | "selector" | "de" | "surface" | "integral" | "integral-lab" | "linear" | "projectile" | "collision" | "spring" | "orbit" | "circular-motion" | "incline" | "complex" | "motor-generator" | "exam-lab" | "physics-exam-lab" | "methods-exam-lab" | "hypothesis-test" | "spectra-lab" | "field-geometry" | "transformer-lab" | "interference-lab" | "double-slit" | "photoelectric" | "placeholder"
+                     | "trig" | "reciprocal-trig" | "selector" | "de" | "surface" | "integral" | "integral-lab" | "linear" | "projectile" | "collision" | "spring" | "orbit" | "circular-motion" | "incline" | "complex" | "motor-generator" | "exam-lab" | "physics-exam-lab" | "methods-exam-lab" | "hypothesis-test" | "spectra-lab" | "field-geometry" | "transformer-lab" | "interference-lab" | "double-slit" | "photoelectric" | "charges-in-fields" | "placeholder"
          - color:    "blue" | "orange" | "purple" | "green" | "indigo"
                      | "yellow" | "teal" | "red" | "cyan" | "pink"
        ========================================================================= */
@@ -1358,12 +1358,20 @@
     "color": "blue"
   },
   {
+    "name": "Charges In Fields Lab",
+    "file": "Charges In Fields Lab.html",
+    "category": "Physics",
+    "summary": "Animated motion of charged particles in electric and magnetic fields, parabolic deflection, and cyclotron orbits.",
+    "motif": "charges-in-fields",
+    "color": "yellow"
+  },
+  {
     "name": "Placeholder 1",
     "file": "Placeholder 1.html",
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "yellow"
+    "color": "green"
   },
   {
     "name": "Placeholder 2",
@@ -1371,7 +1379,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "green"
+    "color": "purple"
   },
   {
     "name": "Placeholder 3",
@@ -1379,7 +1387,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "purple"
+    "color": "orange"
   },
   {
     "name": "Placeholder 4",
@@ -1387,7 +1395,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "orange"
+    "color": "teal"
   },
   {
     "name": "Placeholder 5",
@@ -1395,7 +1403,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "teal"
+    "color": "red"
   },
   {
     "name": "Placeholder 6",
@@ -1403,7 +1411,7 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "red"
+    "color": "cyan"
   },
   {
     "name": "Placeholder 7",
@@ -1411,19 +1419,11 @@
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
-    "color": "cyan"
+    "color": "pink"
   },
   {
     "name": "Placeholder 8",
     "file": "Placeholder 8.html",
-    "category": "Placeholders",
-    "summary": "Reserved tile for a future interactive math or physics simulator.",
-    "motif": "placeholder",
-    "color": "pink"
-  },
-  {
-    "name": "Placeholder 9",
-    "file": "Placeholder 9.html",
     "category": "Placeholders",
     "summary": "Reserved tile for a future interactive math or physics simulator.",
     "motif": "placeholder",
@@ -1726,6 +1726,7 @@
         "interference-lab": '<svg viewBox="0 0 240 104"><line x1="20" y1="28" x2="112" y2="28" stroke="' + g + '" stroke-width="1"/><line x1="20" y1="70" x2="112" y2="70" stroke="' + g + '" stroke-width="1"/><line x1="37" y1="16" x2="37" y2="76" stroke="' + g + '" stroke-width="1" stroke-dasharray="2.5 2.5"/><path d="M 22 28 C 32 14, 41 14, 51 28 C 61 42, 71 42, 81 28 C 91 14, 100 14, 110 28" fill="none" stroke="' + s + '" stroke-width="1.45" stroke-linecap="round"/><path d="M 22 28 C 29 17, 37 17, 44 28 C 51 39, 59 39, 66 28 C 73 17, 81 17, 88 28 C 95 39, 103 39, 110 28" fill="none" stroke="' + s + '" stroke-width="1.3" stroke-dasharray="3.5 2.5" stroke-linecap="round"/><path d="M 22 70 C 30 46, 44 46, 52 70 C 57 81, 63 81, 68 70 C 73 61, 79 61, 84 70 C 92 94, 102 94, 110 70" fill="none" stroke="' + p + '" stroke-width="2.1" stroke-linecap="round"/><circle cx="37" cy="52" r="2.6" fill="' + p + '"/><circle cx="68" cy="70" r="2.3" fill="' + c + '" stroke="' + p + '" stroke-width="1.4"/><rect x="126" y="14" width="92" height="76" rx="5" fill="' + f + '" stroke="' + s + '" stroke-width="1.25"/><line x1="146" y1="52" x2="213" y2="52" stroke="' + g + '" stroke-width="1" stroke-dasharray="3 2.5"/><g fill="none" stroke="' + s + '" stroke-width="1.3" stroke-linecap="round"><circle cx="146" cy="36" r="10"/><circle cx="146" cy="36" r="20"/><path d="M 168.4 16 A 30 30 0 0 1 130 61.4"/><path d="M 182.9 16 A 42 42 0 0 1 146 78"/><path d="M 198.3 16 A 56 56 0 0 1 166.8 88"/></g><g fill="none" stroke="' + p + '" stroke-width="1.35" stroke-linecap="round" opacity="0.82"><circle cx="146" cy="68" r="10"/><circle cx="146" cy="68" r="20"/><path d="M 168.4 88 A 30 30 0 0 0 130 42.6"/><path d="M 182.9 88 A 42 42 0 0 0 146 26"/><path d="M 198.3 88 A 56 56 0 0 0 166.8 16"/></g><circle cx="146" cy="36" r="3" fill="' + p + '"/><circle cx="146" cy="68" r="3" fill="' + p + '"/><circle cx="158" cy="52" r="2" fill="' + p + '"/><circle cx="171.4" cy="52" r="2" fill="' + p + '"/><circle cx="184.8" cy="52" r="2" fill="' + p + '"/><circle cx="199.6" cy="52" r="2" fill="' + p + '"/></svg>',
         "double-slit": '<svg viewBox="0 0 240 104"><g stroke="' + s + '" stroke-width="1.45" stroke-linecap="round"><line x1="26" y1="26" x2="26" y2="78"/><line x1="36" y1="26" x2="36" y2="78"/><line x1="46" y1="26" x2="46" y2="78"/></g><line x1="18" y1="52" x2="52" y2="52" stroke="' + g + '" stroke-width="1.2" stroke-linecap="round"/><g stroke="' + p + '" stroke-width="3" stroke-linecap="round"><line x1="60" y1="14" x2="60" y2="33"/><line x1="60" y1="43" x2="60" y2="61"/><line x1="60" y1="71" x2="60" y2="90"/></g><g fill="none" stroke="' + s + '" stroke-width="1.3" stroke-linecap="round"><path d="M 70.3 25.7 A 16 16 0 0 1 70.3 50.3"/><path d="M 81.6 17.2 A 30 30 0 0 1 81.6 58.8"/><path d="M 97.3 14.7 A 44 44 0 0 1 97.3 61.3"/><path d="M 113.0 14.4 A 58 58 0 0 1 113.0 61.6"/></g><g fill="none" stroke="' + p + '" stroke-width="1.35" stroke-linecap="round" opacity="0.82"><path d="M 70.3 53.7 A 16 16 0 0 1 70.3 78.3"/><path d="M 81.6 45.2 A 30 30 0 0 1 81.6 86.8"/><path d="M 97.3 42.7 A 44 44 0 0 1 97.3 89.3"/><path d="M 113.0 42.4 A 58 58 0 0 1 113.0 89.6"/></g><line x1="60" y1="38" x2="138" y2="52" stroke="' + g + '" stroke-width="1.15" stroke-dasharray="3 2.5"/><line x1="60" y1="66" x2="138" y2="52" stroke="' + g + '" stroke-width="1.15" stroke-dasharray="3 2.5"/><rect x="138" y="14" width="16" height="76" rx="2.5" fill="' + f + '" stroke="' + p + '" stroke-width="1.75"/><rect x="140.5" y="17.5" width="11" height="4.5" rx="1" fill="' + c + '"/><rect x="140.5" y="31" width="11" height="7" rx="1.2" fill="' + p + '" opacity="0.82"/><rect x="140.5" y="47" width="11" height="10" rx="1.4" fill="' + p + '"/><rect x="140.5" y="66" width="11" height="7" rx="1.2" fill="' + p + '" opacity="0.82"/><rect x="140.5" y="82" width="11" height="4.5" rx="1" fill="' + c + '"/><g stroke="' + g + '" stroke-width="1" stroke-dasharray="2.5 2.5"><line x1="154" y1="34.5" x2="200" y2="34.5"/><line x1="154" y1="52" x2="214" y2="52"/><line x1="154" y1="69.5" x2="200" y2="69.5"/></g><line x1="164" y1="14" x2="164" y2="90" stroke="' + g + '" stroke-width="1.2"/><path d="M 164 14 C 178 15, 184 17, 184 19.75 C 184 22.5, 174 25, 164 26.5 C 182 28, 200 31, 200 34.5 C 200 38, 182 40.5, 164 42.5 C 188 44.5, 214 48, 214 52 C 214 56, 188 59.5, 164 61.5 C 182 63.5, 200 66, 200 69.5 C 200 73, 182 76, 164 77.5 C 174 79, 184 81.5, 184 84.25 C 184 87, 178 89, 164 90 Z" fill="' + f + '" stroke="' + p + '" stroke-width="1.9" stroke-linejoin="round"/><circle cx="200" cy="34.5" r="2.3" fill="' + p + '"/><circle cx="214" cy="52" r="2.6" fill="' + p + '"/><circle cx="200" cy="69.5" r="2.3" fill="' + p + '"/></svg>',
         "photoelectric": '<svg viewBox="0 0 240 104"><rect x="24" y="22" width="92" height="60" rx="26" fill="' + f + '" stroke="' + s + '" stroke-width="1.5"/><line x1="18" y1="52" x2="39" y2="52" stroke="' + s + '" stroke-width="1.5" stroke-linecap="round"/><line x1="96" y1="52" x2="119" y2="52" stroke="' + s + '" stroke-width="1.5" stroke-linecap="round"/><path d="M 46 34 C 37 42, 37 62, 46 70" fill="none" stroke="' + p + '" stroke-width="2.8" stroke-linecap="round"/><line x1="96" y1="39" x2="96" y2="65" stroke="' + p + '" stroke-width="2.4" stroke-linecap="round"/><path d="M 74 14 Q 73 20, 68 20 T 62 26 T 56 32 L 49 39" fill="none" stroke="' + p + '" stroke-width="1.45" stroke-linecap="round"/><polygon points="47,41 53.5,39.2 48.8,34.5" fill="' + p + '"/><path d="M 86 22 Q 84 28, 79 29 T 71 36 T 63 44 L 53 53" fill="none" stroke="' + s + '" stroke-width="1.4" stroke-linecap="round"/><polygon points="51,55 57.5,53.2 52.8,48.5" fill="' + s + '"/><line x1="51" y1="46" x2="61" y2="46" stroke="' + s + '" stroke-width="1.25" stroke-dasharray="2 2"/><circle cx="66" cy="46" r="2.7" fill="' + p + '"/><line x1="71" y1="46" x2="86" y2="46" stroke="' + p + '" stroke-width="1.45" stroke-linecap="round"/><polygon points="90,46 84.5,43.2 84.5,48.8" fill="' + p + '"/><line x1="52" y1="58" x2="75" y2="58" stroke="' + s + '" stroke-width="1.25" stroke-dasharray="2 2"/><circle cx="80" cy="58" r="2.7" fill="' + p + '"/><line x1="136" y1="42" x2="218" y2="42" stroke="' + g + '" stroke-width="1.15" stroke-linecap="round"/><line x1="146" y1="14" x2="146" y2="50" stroke="' + g + '" stroke-width="1.15" stroke-linecap="round"/><line x1="146" y1="49" x2="168" y2="42" stroke="' + s + '" stroke-width="1.35" stroke-dasharray="2.5 2.5" stroke-linecap="round"/><line x1="168" y1="42" x2="214" y2="16" stroke="' + p + '" stroke-width="2.1" stroke-linecap="round"/><circle cx="168" cy="42" r="2.6" fill="' + c + '" stroke="' + p + '" stroke-width="1.5"/><line x1="136" y1="84" x2="218" y2="84" stroke="' + g + '" stroke-width="1.15" stroke-linecap="round"/><line x1="172" y1="54" x2="172" y2="88" stroke="' + g + '" stroke-width="1.15" stroke-linecap="round"/><path d="M 148 84 C 154 84, 160 72, 174 71 L 214 71" fill="none" stroke="' + s + '" stroke-width="1.45" stroke-linecap="round"/><path d="M 148 84 C 155 84, 162 61, 176 60 L 214 60" fill="none" stroke="' + p + '" stroke-width="2.05" stroke-linecap="round"/><circle cx="148" cy="84" r="2.6" fill="' + p + '"/></svg>',
+        "charges-in-fields": '<svg viewBox="0 0 240 104"><rect x="28" y="18" width="76" height="5" rx="1.5" fill="' + c + '" stroke="' + p + '" stroke-width="1.5"/><rect x="28" y="81" width="76" height="5" rx="1.5" fill="' + f + '" stroke="' + p + '" stroke-width="1.5"/><g stroke="' + g + '" stroke-width="1.15" stroke-dasharray="3 2.5" stroke-linecap="round"><line x1="42" y1="26" x2="42" y2="75"/><line x1="66" y1="26" x2="66" y2="75"/><line x1="90" y1="26" x2="90" y2="75"/></g><g fill="' + g + '"><polygon points="42,78 39.5,73 44.5,73"/><polygon points="66,78 63.5,73 68.5,73"/><polygon points="90,78 87.5,73 92.5,73"/></g><path d="M 20 34 L 28 34 Q 68 34, 102 70" fill="none" stroke="' + p + '" stroke-width="2.15" stroke-linecap="round"/><polygon points="107,75 100.5,73.5 105,68.5" fill="' + p + '"/><circle cx="64" cy="42" r="5" fill="' + c + '" stroke="' + p + '" stroke-width="1.8"/><line x1="61.8" y1="42" x2="66.2" y2="42" stroke="' + p + '" stroke-width="1.5" stroke-linecap="round"/><line x1="64" y1="39.8" x2="64" y2="44.2" stroke="' + p + '" stroke-width="1.5" stroke-linecap="round"/><rect x="132" y="16" width="84" height="72" rx="6" fill="' + f + '" stroke="' + s + '" stroke-width="1.3" stroke-dasharray="4 3"/><g stroke="' + s + '" stroke-width="1.3" stroke-linecap="round" opacity="0.72"><line x1="143" y1="25" x2="149" y2="31"/><line x1="149" y1="25" x2="143" y2="31"/><line x1="199" y1="25" x2="205" y2="31"/><line x1="205" y1="25" x2="199" y2="31"/><line x1="143" y1="73" x2="149" y2="79"/><line x1="149" y1="73" x2="143" y2="79"/><line x1="199" y1="73" x2="205" y2="79"/><line x1="205" y1="73" x2="199" y2="79"/><line x1="171" y1="49" x2="177" y2="55"/><line x1="177" y1="49" x2="171" y2="55"/></g><circle cx="174" cy="52" r="21" fill="none" stroke="' + s + '" stroke-width="1.35" stroke-dasharray="3.5 3"/><path d="M 126 73 L 174 73 A 21 21 0 1 0 153 52" fill="none" stroke="' + p + '" stroke-width="2.1" stroke-linecap="round"/><polygon points="153,56 150,50 156,50" fill="' + p + '"/><line x1="185.5" y1="40.5" x2="178.5" y2="47.5" stroke="' + p + '" stroke-width="1.6" stroke-linecap="round"/><polygon points="176,50 182,48.2 177.8,44" fill="' + p + '"/><circle cx="188.8" cy="37.2" r="4.6" fill="' + c + '" stroke="' + p + '" stroke-width="1.8"/></svg>',
         placeholder: '<svg viewBox="0 0 240 104"><line x1="28" y1="52" x2="212" y2="52" stroke="' + g + '"/><line x1="120" y1="14" x2="120" y2="90" stroke="' + g + '"/><rect x="84" y="24" width="72" height="56" rx="8" fill="' + f + '" stroke="' + s + '" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="120" y1="40" x2="120" y2="64" stroke="' + p + '" stroke-width="2.25" stroke-linecap="round"/><line x1="108" y1="52" x2="132" y2="52" stroke="' + p + '" stroke-width="2.25" stroke-linecap="round"/></svg>'
       };
       return map[motif] || map.placeholder;
