@@ -12081,1343 +12081,8 @@ var ZoomIn = createLucideIcon("zoom-in", [
 		key: "durymu"
 	}]
 ]);
-// node_modules/react/cjs/react-jsx-runtime.production.js
-/**
-* @license React
-* react-jsx-runtime.production.js
-*
-* Copyright (c) Meta Platforms, Inc. and affiliates.
-*
-* This source code is licensed under the MIT license found in the
-* LICENSE file in the root directory of this source tree.
-*/
-var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((exports) => {
-	var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
-	function jsxProd(type, config, maybeKey) {
-		var key = null;
-		void 0 !== maybeKey && (key = "" + maybeKey);
-		void 0 !== config.key && (key = "" + config.key);
-		if ("key" in config) {
-			maybeKey = {};
-			for (var propName in config) "key" !== propName && (maybeKey[propName] = config[propName]);
-		} else maybeKey = config;
-		config = maybeKey.ref;
-		return {
-			$$typeof: REACT_ELEMENT_TYPE,
-			type,
-			key,
-			ref: void 0 !== config ? config : null,
-			props: maybeKey
-		};
-	}
-	exports.jsx = jsxProd;
-	exports.jsxs = jsxProd;
-}));
-// node_modules/react/jsx-runtime.js
-var require_jsx_runtime = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	module.exports = require_react_jsx_runtime_production();
-}));
-// src/components/FloatingWindow.tsx
-var import_client = require_client();
-var import_jsx_runtime = require_jsx_runtime();
-var FloatingWindow = ({ title, theme, initialX = 80, initialY = 80, initialWidth = 540, initialHeight = 380, minWidth = 320, minHeight = 240, onClose, onRedock, redockLabel = "Re-dock", children }) => {
-	const [pos, setPos] = (0, import_react.useState)({
-		x: initialX,
-		y: initialY
-	});
-	const [size, setSize] = (0, import_react.useState)({
-		width: initialWidth,
-		height: initialHeight
-	});
-	const dragRef = (0, import_react.useRef)({
-		mode: null,
-		startX: 0,
-		startY: 0,
-		origX: 0,
-		origY: 0,
-		origW: 0,
-		origH: 0
-	});
-	(0, import_react.useEffect)(() => {
-		const onMove = (e) => {
-			const d = dragRef.current;
-			if (!d.mode) return;
-			const dx = e.clientX - d.startX;
-			const dy = e.clientY - d.startY;
-			if (d.mode === "move") setPos({
-				x: Math.max(8, Math.min(window.innerWidth - 160, d.origX + dx)),
-				y: Math.max(8, Math.min(window.innerHeight - 80, d.origY + dy))
-			});
-			else if (d.mode === "resize") setSize({
-				width: Math.max(minWidth, Math.min(window.innerWidth - d.origX - 12, d.origW + dx)),
-				height: Math.max(minHeight, Math.min(window.innerHeight - d.origY - 12, d.origH + dy))
-			});
-		};
-		const onUp = () => {
-			dragRef.current.mode = null;
-		};
-		window.addEventListener("mousemove", onMove);
-		window.addEventListener("mouseup", onUp);
-		return () => {
-			window.removeEventListener("mousemove", onMove);
-			window.removeEventListener("mouseup", onUp);
-		};
-	}, [minHeight, minWidth]);
-	const startDrag = (mode, e) => {
-		e.preventDefault();
-		dragRef.current = {
-			mode,
-			startX: e.clientX,
-			startY: e.clientY,
-			origX: pos.x,
-			origY: pos.y,
-			origW: size.width,
-			origH: size.height
-		};
-	};
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "fixed z-50 flex flex-col rounded-lg border shadow-2xl overflow-hidden",
-		style: {
-			left: pos.x,
-			top: pos.y,
-			width: size.width,
-			height: size.height,
-			backgroundColor: theme.vars.bgPanel,
-			borderColor: theme.vars.borderHairline,
-			color: theme.vars.textPrimary
-		},
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				onMouseDown: (e) => startDrag("move", e),
-				className: "flex items-center justify-between gap-2 px-3 py-2 border-b cursor-move select-none shrink-0",
-				style: {
-					backgroundColor: theme.vars.bgSurface,
-					borderColor: theme.vars.borderHairline
-				},
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: "text-xs font-semibold truncate",
-					children: title
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-1.5 shrink-0",
-					onMouseDown: (e) => e.stopPropagation(),
-					children: [onRedock && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: onRedock,
-						className: "flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium cursor-pointer whitespace-nowrap",
-						style: {
-							backgroundColor: theme.vars.bgPanel,
-							borderColor: theme.vars.borderHairline,
-							color: theme.vars.textPrimary
-						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minimize2, { className: "w-3 h-3" }), redockLabel]
-					}), onClose && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "button",
-						onClick: onClose,
-						"aria-label": `Close ${title}`,
-						className: "p-1 rounded hover:opacity-80 cursor-pointer",
-						style: { color: theme.vars.textSecondary },
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-3.5 h-3.5" })
-					})]
-				})]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "flex-1 min-h-0 overflow-auto",
-				children
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				onMouseDown: (e) => startDrag("resize", e),
-				title: "Drag to resize window",
-				className: "absolute bottom-0 right-0 w-4 h-4 cursor-nwse-resize flex items-end justify-end p-0.5",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
-					width: "10",
-					height: "10",
-					viewBox: "0 0 10 10",
-					fill: "none",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-						d: "M9 1L1 9M9 5L5 9",
-						stroke: theme.vars.textMuted,
-						strokeWidth: "1.4",
-						strokeLinecap: "round"
-					})
-				})
-			})
-		]
-	});
-};
-// src/components/AtomicScaleView.tsx
-var WORLD_W = 900;
-var WORLD_H = 560;
-var SURFACE_Y = 210;
-var SPEED_PRESETS$1 = [
-	{
-		label: "1×",
-		value: 1
-	},
-	{
-		label: "0.5×",
-		value: .5
-	},
-	{
-		label: "0.25×",
-		value: .25
-	},
-	{
-		label: "0.1×",
-		value: .1
-	}
-];
-var AtomicScaleView = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhoton, onChangeParams }) => {
-	const canvasRef = (0, import_react.useRef)(null);
-	const liveRef = (0, import_react.useRef)({
-		params,
-		physics,
-		theme
-	});
-	liveRef.current = {
-		params,
-		physics,
-		theme
-	};
-	const fireSinglePhotonRef = (0, import_react.useRef)(null);
-	const prevSingleNonceRef = (0, import_react.useRef)(singlePhotonNonce);
-	(0, import_react.useEffect)(() => {
-		if (singlePhotonNonce !== prevSingleNonceRef.current) {
-			prevSingleNonceRef.current = singlePhotonNonce;
-			fireSinglePhotonRef.current?.();
-		}
-	}, [singlePhotonNonce]);
-	const viewRef = (0, import_react.useRef)({
-		zoom: 1,
-		panX: 0,
-		panY: 0,
-		dragging: false,
-		lastX: 0,
-		lastY: 0
-	});
-	const statsRef = (0, import_react.useRef)({
-		photonsHit: 0,
-		escapedTotal: 0,
-		escapedSurfaceMax: 0,
-		escapedScattered: 0,
-		recaptured: 0,
-		bins: new Array(16).fill(0)
-	});
-	const [hudStats, setHudStats] = (0, import_react.useState)({
-		photonsHit: 0,
-		escapedTotal: 0,
-		escapedSurfaceMax: 0,
-		escapedScattered: 0,
-		recaptured: 0,
-		escapePct: 0,
-		bins: new Array(16).fill(0)
-	});
-	const [hudPoppedOut, setHudPoppedOut] = (0, import_react.useState)(false);
-	const [hudBoxSize, setHudBoxSize] = (0, import_react.useState)({
-		width: 430,
-		height: 245
-	});
-	const hudResizeRef = (0, import_react.useRef)(null);
-	const startHudBoxResize = (e) => {
-		e.preventDefault();
-		e.stopPropagation();
-		hudResizeRef.current = {
-			startX: e.clientX,
-			startY: e.clientY,
-			origW: hudBoxSize.width,
-			origH: hudBoxSize.height
-		};
-		const onMove = (ev) => {
-			const d = hudResizeRef.current;
-			if (!d) return;
-			const nextW = Math.max(270, Math.min(780, d.origW + (ev.clientX - d.startX)));
-			const nextH = Math.max(175, Math.min(540, d.origH + (ev.clientY - d.startY)));
-			setHudBoxSize({
-				width: nextW,
-				height: nextH
-			});
-		};
-		const onUp = () => {
-			hudResizeRef.current = null;
-			window.removeEventListener("mousemove", onMove);
-			window.removeEventListener("mouseup", onUp);
-		};
-		window.addEventListener("mousemove", onMove);
-		window.addEventListener("mouseup", onUp);
-	};
-	const [kePoppedOut, setKePoppedOut] = (0, import_react.useState)(false);
-	const [keBoxSize, setKeBoxSize] = (0, import_react.useState)({
-		width: 340,
-		height: 225
-	});
-	const keResizeRef = (0, import_react.useRef)(null);
-	const startKeBoxResize = (e) => {
-		e.preventDefault();
-		e.stopPropagation();
-		keResizeRef.current = {
-			startX: e.clientX,
-			startY: e.clientY,
-			origW: keBoxSize.width,
-			origH: keBoxSize.height
-		};
-		const onMove = (ev) => {
-			const d = keResizeRef.current;
-			if (!d) return;
-			const nextW = Math.max(240, Math.min(760, d.origW + (d.startX - ev.clientX)));
-			const nextH = Math.max(165, Math.min(520, d.origH + (ev.clientY - d.startY)));
-			setKeBoxSize({
-				width: nextW,
-				height: nextH
-			});
-		};
-		const onUp = () => {
-			keResizeRef.current = null;
-			window.removeEventListener("mousemove", onMove);
-			window.removeEventListener("mouseup", onUp);
-		};
-		window.addEventListener("mousemove", onMove);
-		window.addEventListener("mouseup", onUp);
-	};
-	const resetHistogram = () => {
-		statsRef.current = {
-			photonsHit: 0,
-			escapedTotal: 0,
-			escapedSurfaceMax: 0,
-			escapedScattered: 0,
-			recaptured: 0,
-			bins: new Array(16).fill(0)
-		};
-		setHudStats({
-			photonsHit: 0,
-			escapedTotal: 0,
-			escapedSurfaceMax: 0,
-			escapedScattered: 0,
-			recaptured: 0,
-			escapePct: 0,
-			bins: new Array(16).fill(0)
-		});
-	};
-	(0, import_react.useEffect)(() => {
-		resetHistogram();
-	}, [
-		params.wavelengthNm,
-		params.metalId,
-		params.customWorkFunctionEv
-	]);
-	(0, import_react.useEffect)(() => {
-		const canvas = canvasRef.current;
-		if (!canvas) return;
-		const ctx = canvas.getContext("2d");
-		if (!ctx) return;
-		const ions = [];
-		const cols = 15;
-		const rows = 6;
-		const startX = 75;
-		const spacingX = 52;
-		const startY = 244;
-		const spacingY = 50;
-		for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-			const offset = r % 2 === 1 ? spacingX * .5 : 0;
-			const bx = startX + c * spacingX + offset;
-			const by = startY + r * spacingY;
-			if (bx < 860) ions.push({
-				x: bx,
-				y: by,
-				baseX: bx,
-				baseY: by,
-				phase: Math.random() * Math.PI * 2,
-				flash: 0
-			});
-		}
-		const seaElectrons = [];
-		for (let i = 0; i < 85; i++) {
-			const layer = Math.floor(Math.random() * 5);
-			seaElectrons.push({
-				x: 45 + Math.random() * 810,
-				y: 224 + Math.random() * 315,
-				vx: (Math.random() - .5) * 45,
-				vy: (Math.random() - .5) * 45,
-				layer
-			});
-		}
-		const photons = [];
-		const excited = [];
-		const rings = [];
-		const spawnSingleAtomicPhoton = (centerBias = false) => {
-			const penetration = Math.random() < (centerBias ? .45 : .28) ? 10 + Math.random() * 14 : 28 + Math.random() * 155;
-			const startX = centerBias ? 280 + Math.random() * 240 : 110 + Math.random() * 540;
-			photons.push({
-				x: startX - 95,
-				y: -15,
-				vx: 135,
-				vy: 295,
-				targetDepthY: SURFACE_Y + penetration,
-				active: true
-			});
-		};
-		fireSinglePhotonRef.current = () => {
-			spawnSingleAtomicPhoton(true);
-		};
-		let spawnAcc = 0;
-		let lastTime = performance.now();
-		let lastHudUpdate = 0;
-		let frameId = 0;
-		const handleWheel = (e) => {
-			e.preventDefault();
-			const factor = e.deltaY < 0 ? 1.1 : .91;
-			viewRef.current.zoom = Math.max(.55, Math.min(3.2, viewRef.current.zoom * factor));
-		};
-		const handleMouseDown = (e) => {
-			if (e.button === 0) {
-				viewRef.current.dragging = true;
-				viewRef.current.lastX = e.clientX;
-				viewRef.current.lastY = e.clientY;
-			}
-		};
-		const handleMouseMove = (e) => {
-			if (!viewRef.current.dragging) return;
-			const dx = e.clientX - viewRef.current.lastX;
-			const dy = e.clientY - viewRef.current.lastY;
-			viewRef.current.lastX = e.clientX;
-			viewRef.current.lastY = e.clientY;
-			viewRef.current.panX += dx;
-			viewRef.current.panY += dy;
-		};
-		const handleMouseUp = () => {
-			viewRef.current.dragging = false;
-		};
-		const preventContext = (e) => e.preventDefault();
-		canvas.addEventListener("wheel", handleWheel, { passive: false });
-		canvas.addEventListener("mousedown", handleMouseDown);
-		window.addEventListener("mousemove", handleMouseMove);
-		window.addEventListener("mouseup", handleMouseUp);
-		canvas.addEventListener("contextmenu", preventContext);
-		const resizeCanvas = () => {
-			const parent = canvas.parentElement;
-			if (!parent) return;
-			const dpr = Math.min(window.devicePixelRatio || 1, 2);
-			const w = parent.clientWidth || 800;
-			const h = parent.clientHeight || 500;
-			canvas.width = Math.round(w * dpr);
-			canvas.height = Math.round(h * dpr);
-			canvas.style.width = `${w}px`;
-			canvas.style.height = `${h}px`;
-		};
-		resizeCanvas();
-		const ro = new ResizeObserver(resizeCanvas);
-		if (canvas.parentElement) ro.observe(canvas.parentElement);
-		const tick = () => {
-			const now = performance.now();
-			const rawDt = Math.min(.05, (now - lastTime) / 1e3);
-			lastTime = now;
-			const { params: p, physics: ph, theme: th } = liveRef.current;
-			const dt = p.paused ? 0 : rawDt * p.simSpeed;
-			const mono = th.isMonochrome;
-			const annotScale = p.displayAnnotScale;
-			if (dt > 0) {
-				for (let i = 0; i < ions.length; i++) {
-					const ion = ions[i];
-					ion.phase += dt * 4.2;
-					ion.x = ion.baseX + Math.cos(ion.phase) * 1.4;
-					ion.y = ion.baseY + Math.sin(ion.phase * 1.3) * 1.4;
-					ion.flash = Math.max(0, ion.flash - dt * 2.5);
-				}
-				for (let i = 0; i < seaElectrons.length; i++) {
-					const se = seaElectrons[i];
-					se.x += se.vx * dt;
-					se.y += se.vy * dt;
-					if (se.x < 30 || se.x > 870) se.vx *= -1;
-					if (se.y < 220 || se.y > 542) se.vy *= -1;
-				}
-				if (p.photonRate > 0) {
-					const spawnRate = 2.5 + p.photonRate / 100 * 14;
-					spawnAcc += dt * spawnRate;
-					while (spawnAcc >= 1) {
-						spawnAcc -= 1;
-						spawnSingleAtomicPhoton(false);
-					}
-				}
-				for (let i = photons.length - 1; i >= 0; i--) {
-					const pt = photons[i];
-					pt.x += pt.vx * dt;
-					pt.y += pt.vy * dt;
-					if (pt.y >= pt.targetDepthY) {
-						pt.active = false;
-						photons.splice(i, 1);
-						statsRef.current.photonsHit += 1;
-						const nearSurface = pt.y - SURFACE_Y < 26;
-						if (!ph.aboveThreshold) {
-							rings.push({
-								x: pt.x,
-								y: pt.y,
-								r: 4,
-								alpha: .75,
-								label: "hf < W"
-							});
-							statsRef.current.recaptured += 1;
-						} else {
-							const outwardSurface = nearSurface && Math.random() < .65;
-							let vx;
-							let vy;
-							const speedBase = 155 + Math.sqrt(ph.photonEnergyEv) * 48;
-							if (outwardSurface) {
-								const angle = -Math.PI / 2 + (Math.random() - .5) * .55;
-								vx = Math.cos(angle) * speedBase;
-								vy = Math.sin(angle) * speedBase;
-							} else {
-								const angle = Math.random() * Math.PI * 2;
-								vx = Math.cos(angle) * speedBase;
-								vy = Math.sin(angle) * speedBase;
-							}
-							excited.push({
-								x: pt.x,
-								y: pt.y,
-								vx,
-								vy,
-								totalEnergyEv: ph.photonEnergyEv,
-								collisions: 0,
-								escaped: false,
-								isSurfaceMax: outwardSurface,
-								escapedKeEv: 0,
-								trail: [{
-									x: pt.x,
-									y: pt.y
-								}],
-								age: 0,
-								active: true
-							});
-						}
-					}
-				}
-				const maxScaleEv = Math.max(2, Math.ceil(ph.keMaxEv + .8));
-				for (let i = excited.length - 1; i >= 0; i--) {
-					const el = excited[i];
-					el.age += dt;
-					el.x += el.vx * dt;
-					el.y += el.vy * dt;
-					if (el.trail.length === 0 || Math.hypot(el.x - el.trail[el.trail.length - 1].x, el.y - el.trail[el.trail.length - 1].y) > 5) {
-						el.trail.push({
-							x: el.x,
-							y: el.y
-						});
-						if (el.trail.length > 26) el.trail.shift();
-					}
-					if (!el.escaped) {
-						if (!el.isSurfaceMax && el.y > 216) for (let k = 0; k < ions.length; k++) {
-							const ion = ions[k];
-							if (Math.hypot(el.x - ion.x, el.y - ion.y) < 16 && el.age > .04) {
-								ion.flash = 1;
-								el.collisions += 1;
-								const lossEv = .35 + Math.random() * .45;
-								el.totalEnergyEv -= lossEv;
-								rings.push({
-									x: ion.x,
-									y: ion.y,
-									r: 5,
-									alpha: .9,
-									label: `-${lossEv.toFixed(1)}eV`
-								});
-								const newAngle = Math.random() < .55 ? -Math.PI / 2 + (Math.random() - .5) * 1.8 : Math.random() * Math.PI * 2;
-								const newSpeed = Math.max(85, 110 + Math.sqrt(Math.max(.2, el.totalEnergyEv)) * 45);
-								el.vx = Math.cos(newAngle) * newSpeed;
-								el.vy = Math.sin(newAngle) * newSpeed;
-								el.x += Math.cos(newAngle) * 18;
-								el.y += Math.sin(newAngle) * 18;
-								if (el.totalEnergyEv <= ph.workFunctionEv) {
-									el.active = false;
-									statsRef.current.recaptured += 1;
-									rings.push({
-										x: el.x,
-										y: el.y,
-										r: 6,
-										alpha: .8,
-										label: "Recaptured"
-									});
-								}
-								break;
-							}
-						}
-						if (el.active && (el.x < 35 || el.x > 865)) {
-							el.vx *= -1;
-							el.x = Math.max(36, Math.min(864, el.x));
-						}
-						if (el.active && el.y > 535) {
-							el.vy = -Math.abs(el.vy);
-							el.y = 534;
-						}
-						if (el.active && el.y <= SURFACE_Y) {
-							if (el.totalEnergyEv > ph.workFunctionEv) {
-								el.escaped = true;
-								el.escapedKeEv = Math.max(.02, el.totalEnergyEv - ph.workFunctionEv);
-								const vacSpeed = 120 + Math.sqrt(el.escapedKeEv) * 90;
-								const ang = Math.atan2(el.vy, el.vx);
-								const upwardAng = ang < 0 ? ang : -Math.PI / 2;
-								el.vx = Math.cos(upwardAng) * vacSpeed;
-								el.vy = Math.sin(upwardAng) * vacSpeed;
-								statsRef.current.escapedTotal += 1;
-								if (el.isSurfaceMax && el.collisions === 0) statsRef.current.escapedSurfaceMax += 1;
-								else statsRef.current.escapedScattered += 1;
-								const binIdx = Math.min(statsRef.current.bins.length - 1, Math.max(0, Math.floor(el.escapedKeEv / maxScaleEv * statsRef.current.bins.length)));
-								statsRef.current.bins[binIdx] += 1;
-							} else {
-								el.vy = Math.abs(el.vy);
-								el.y = 214;
-								el.totalEnergyEv -= .25;
-								if (el.totalEnergyEv <= ph.workFunctionEv) {
-									el.active = false;
-									statsRef.current.recaptured += 1;
-								}
-							}
-						}
-					} else {
-						el.vy -= p.collectorVoltage * 55 * dt;
-						if (el.y > 214 && el.vy > 0) el.active = false;
-					}
-					if (!el.active || el.y < -30 || el.x < -30 || el.x > 930 || el.age > 5) excited.splice(i, 1);
-				}
-				for (let i = rings.length - 1; i >= 0; i--) {
-					const r = rings[i];
-					r.r += dt * 36;
-					r.alpha -= dt * 1.15;
-					if (r.alpha <= 0) rings.splice(i, 1);
-				}
-			}
-			if (now - lastHudUpdate > 100) {
-				lastHudUpdate = now;
-				const st = statsRef.current;
-				const pct = st.photonsHit > 0 ? st.escapedTotal / st.photonsHit * 100 : 0;
-				setHudStats({
-					photonsHit: st.photonsHit,
-					escapedTotal: st.escapedTotal,
-					escapedSurfaceMax: st.escapedSurfaceMax,
-					escapedScattered: st.escapedScattered,
-					recaptured: st.recaptured,
-					escapePct: pct,
-					bins: [...st.bins]
-				});
-			}
-			const dpr = Math.min(window.devicePixelRatio || 1, 2);
-			const cssW = canvas.width / dpr;
-			const cssH = canvas.height / dpr;
-			ctx.save();
-			ctx.scale(dpr, dpr);
-			ctx.fillStyle = th.vars.sceneBg;
-			ctx.fillRect(0, 0, cssW, cssH);
-			const baseScale = Math.min(cssW / WORLD_W, cssH / WORLD_H);
-			const { zoom, panX, panY } = viewRef.current;
-			const scale = baseScale * zoom;
-			const offsetX = (cssW - WORLD_W * scale) / 2 + panX;
-			const offsetY = (cssH - WORLD_H * scale) / 2 + panY;
-			ctx.save();
-			ctx.translate(offsetX, offsetY);
-			ctx.scale(scale, scale);
-			ctx.fillStyle = th.vars.textMuted;
-			ctx.font = `600 ${Math.round(12 * annotScale)}px sans-serif`;
-			ctx.textAlign = "left";
-			ctx.fillText("VACUUM (Free Space)", 28, 128);
-			ctx.fillStyle = th.isDark ? "rgba(148, 163, 184, 0.12)" : "rgba(100, 116, 139, 0.14)";
-			ctx.fillRect(20, SURFACE_Y, 860, 338);
-			ctx.strokeStyle = mono ? "#000000" : th.vars.accent;
-			ctx.lineWidth = 2.5;
-			ctx.beginPath();
-			ctx.moveTo(20, SURFACE_Y);
-			ctx.lineTo(880, SURFACE_Y);
-			ctx.stroke();
-			ctx.fillStyle = th.vars.textPrimary;
-			ctx.font = `600 ${Math.round(12 * annotScale)}px sans-serif`;
-			ctx.fillText(`METAL SURFACE BARRIER (Work Function W = ${ph.workFunctionEv.toFixed(2)} eV)`, 28, 202);
-			ctx.fillStyle = mono ? "rgba(0,0,0,0.35)" : th.isDark ? "rgba(56, 189, 248, 0.45)" : "rgba(2, 132, 199, 0.45)";
-			for (let i = 0; i < seaElectrons.length; i++) {
-				const se = seaElectrons[i];
-				ctx.beginPath();
-				ctx.arc(se.x, se.y, 3.2, 0, Math.PI * 2);
-				ctx.fill();
-			}
-			for (let i = 0; i < ions.length; i++) {
-				const ion = ions[i];
-				ctx.beginPath();
-				ctx.arc(ion.x, ion.y, 12, 0, Math.PI * 2);
-				if (ion.flash > .05) ctx.fillStyle = mono ? "#666666" : th.vars.warningColor;
-				else ctx.fillStyle = mono ? "#d4d4d4" : th.isDark ? "#334155" : "#cbd5e1";
-				ctx.fill();
-				ctx.strokeStyle = mono ? "#000000" : th.vars.axisColor;
-				ctx.lineWidth = 1.4;
-				ctx.stroke();
-				ctx.fillStyle = mono ? "#000000" : th.vars.textPrimary;
-				ctx.font = `bold ${Math.round(12 * Math.min(2, annotScale))}px monospace`;
-				ctx.textAlign = "center";
-				ctx.textBaseline = "middle";
-				ctx.fillText("+", ion.x, ion.y + .5);
-			}
-			ctx.textBaseline = "alphabetic";
-			const pColor = mono ? "#000000" : ph.spectrumColorHex;
-			for (let i = 0; i < photons.length; i++) {
-				const pt = photons[i];
-				const ang = Math.atan2(pt.vy, pt.vx);
-				ctx.save();
-				ctx.translate(pt.x, pt.y);
-				ctx.rotate(ang);
-				ctx.strokeStyle = pColor;
-				ctx.lineWidth = 2.2;
-				ctx.beginPath();
-				for (let s = -30; s <= -4; s += 2) {
-					const wy = Math.sin(s * .48 + now * .02) * 4.5;
-					if (s === -30) ctx.moveTo(s, wy);
-					else ctx.lineTo(s, wy);
-				}
-				ctx.stroke();
-				ctx.fillStyle = pColor;
-				ctx.beginPath();
-				ctx.moveTo(6, 0);
-				ctx.lineTo(-5, -4.8);
-				ctx.lineTo(-5, 4.8);
-				ctx.closePath();
-				ctx.fill();
-				ctx.restore();
-			}
-			for (let i = 0; i < excited.length; i++) {
-				const el = excited[i];
-				const isMax = el.isSurfaceMax && el.collisions === 0;
-				const elColor = mono ? "#000000" : isMax ? th.vars.successColor : el.escaped ? th.vars.accent : th.vars.warningColor;
-				if (el.trail.length > 1) {
-					ctx.strokeStyle = elColor;
-					ctx.lineWidth = isMax ? 2.4 : 1.7;
-					ctx.setLineDash(el.escaped ? [] : [3, 3]);
-					ctx.beginPath();
-					ctx.moveTo(el.trail[0].x, el.trail[0].y);
-					for (let t = 1; t < el.trail.length; t++) ctx.lineTo(el.trail[t].x, el.trail[t].y);
-					ctx.stroke();
-					ctx.setLineDash([]);
-				}
-				ctx.fillStyle = elColor;
-				ctx.beginPath();
-				ctx.arc(el.x, el.y, isMax ? 5.8 : 4.8, 0, Math.PI * 2);
-				ctx.fill();
-				ctx.strokeStyle = th.vars.bgPanel;
-				ctx.lineWidth = 1.2;
-				ctx.stroke();
-				if (el.escaped && el.y > 40) {
-					ctx.fillStyle = elColor;
-					ctx.font = `bold ${Math.round(10 * annotScale)}px monospace`;
-					ctx.textAlign = "left";
-					ctx.fillText(isMax ? `KEmax ${el.escapedKeEv.toFixed(2)}eV` : `${el.escapedKeEv.toFixed(2)}eV`, el.x + 8, el.y + 3);
-				}
-			}
-			for (let i = 0; i < rings.length; i++) {
-				const rg = rings[i];
-				ctx.save();
-				ctx.globalAlpha = Math.max(0, rg.alpha);
-				ctx.strokeStyle = mono ? "#000000" : th.vars.warningColor;
-				ctx.lineWidth = 1.6;
-				ctx.beginPath();
-				ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
-				ctx.stroke();
-				if (rg.label) {
-					ctx.fillStyle = mono ? "#000000" : th.vars.textPrimary;
-					ctx.font = `bold ${Math.round(10 * annotScale)}px monospace`;
-					ctx.textAlign = "left";
-					ctx.fillText(rg.label, rg.x + rg.r + 3, rg.y - 2);
-				}
-				ctx.restore();
-			}
-			ctx.restore();
-			ctx.restore();
-			frameId = requestAnimationFrame(tick);
-		};
-		frameId = requestAnimationFrame(tick);
-		return () => {
-			cancelAnimationFrame(frameId);
-			ro.disconnect();
-			canvas.removeEventListener("wheel", handleWheel);
-			canvas.removeEventListener("mousedown", handleMouseDown);
-			window.removeEventListener("mousemove", handleMouseMove);
-			window.removeEventListener("mouseup", handleMouseUp);
-			canvas.removeEventListener("contextmenu", preventContext);
-		};
-	}, []);
-	const hudScale = Math.min(1.85, 1 + (params.displayAnnotScale - 1) * .42);
-	const theoreticalEscapePct = Math.max(0, Math.min(100, physics.escapeFraction * 100));
-	const renderKeDistributionSvg = () => {
-		const W = 400;
-		const H = 220;
-		const pad = {
-			l: 38,
-			r: 16,
-			t: 22,
-			b: 32
-		};
-		const pw = W - pad.l - pad.r;
-		const phH = H - pad.t - pad.b;
-		const maxScaleEv = Math.max(2, Math.ceil(physics.keMaxEv + .8));
-		const bins = hudStats.bins;
-		const maxCount = Math.max(4, ...bins);
-		const barW = pw / bins.length;
-		const xMaxLine = pad.l + physics.keMaxEv / maxScaleEv * pw;
-		return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
-			viewBox: `0 0 ${W} ${H}`,
-			className: "w-full h-full select-none",
-			preserveAspectRatio: "none",
-			children: [
-				[
-					.25,
-					.5,
-					.75,
-					1
-				].map((f) => {
-					const gy = pad.t + phH * (1 - f);
-					return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-						x1: pad.l,
-						y1: gy,
-						x2: pad.l + pw,
-						y2: gy,
-						stroke: theme.vars.gridLine,
-						strokeWidth: "1"
-					}, f);
-				}),
-				bins.map((cnt, idx) => {
-					if ((idx + .5) / bins.length * maxScaleEv > physics.keMaxEv + .25 && cnt === 0) return null;
-					const hBar = cnt / maxCount * (phH - 6);
-					if (hBar <= 0) return null;
-					return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
-						x: pad.l + idx * barW + 1.5,
-						y: pad.t + phH - hBar,
-						width: Math.max(2, barW - 3),
-						height: hBar,
-						rx: "1.5",
-						fill: theme.isMonochrome ? "#111111" : theme.vars.accent
-					}, idx);
-				}),
-				physics.aboveThreshold && xMaxLine <= pad.l + pw && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-					x1: xMaxLine,
-					y1: pad.t,
-					x2: xMaxLine,
-					y2: pad.t + phH,
-					stroke: theme.isMonochrome ? "#000000" : theme.vars.warningColor,
-					strokeWidth: "1.8",
-					strokeDasharray: "4 3"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
-					x: Math.min(pad.l + pw - 22, Math.max(pad.l + 24, xMaxLine)),
-					y: pad.t - 5,
-					textAnchor: "middle",
-					fontSize: "11",
-					fontWeight: "700",
-					fontFamily: "monospace",
-					fill: theme.isMonochrome ? "#000000" : theme.vars.warningColor,
-					children: [
-						"KEmax = ",
-						physics.keMaxEv.toFixed(2),
-						" eV"
-					]
-				})] }),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-					x1: pad.l,
-					y1: pad.t,
-					x2: pad.l,
-					y2: pad.t + phH,
-					stroke: theme.vars.axisColor,
-					strokeWidth: "1.5"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-					x1: pad.l,
-					y1: pad.t + phH,
-					x2: pad.l + pw,
-					y2: pad.t + phH,
-					stroke: theme.vars.axisColor,
-					strokeWidth: "1.5"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
-					x: pad.l - 5,
-					y: pad.t + 8,
-					textAnchor: "end",
-					fontSize: "10",
-					fontFamily: "monospace",
-					fill: theme.vars.textMuted,
-					children: maxCount
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
-					x: pad.l - 5,
-					y: pad.t + phH,
-					textAnchor: "end",
-					fontSize: "10",
-					fontFamily: "monospace",
-					fill: theme.vars.textMuted,
-					children: "0"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
-					x: pad.l,
-					y: pad.t + phH + 14,
-					textAnchor: "start",
-					fontSize: "10.5",
-					fontFamily: "monospace",
-					fill: theme.vars.textMuted,
-					children: "0 eV"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
-					x: pad.l + pw / 2,
-					y: 216,
-					textAnchor: "middle",
-					fontSize: "11",
-					fontWeight: "600",
-					fill: theme.vars.textSecondary,
-					children: "Ejected Electron Kinetic Energy (eV)"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
-					x: pad.l + pw,
-					y: pad.t + phH + 14,
-					textAnchor: "end",
-					fontSize: "10.5",
-					fontFamily: "monospace",
-					fill: theme.vars.textMuted,
-					children: [maxScaleEv.toFixed(1), " eV"]
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
-					x: 12,
-					y: pad.t + phH / 2,
-					textAnchor: "middle",
-					fontSize: "10.5",
-					fontWeight: "600",
-					transform: `rotate(-90 12 ${pad.t + phH / 2})`,
-					fill: theme.vars.textSecondary,
-					children: "Count"
-				})
-			]
-		});
-	};
-	const renderHudBody = (fitScale = 1) => {
-		const bodyScale = Math.max(hudScale, fitScale);
-		return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "flex-1 min-h-0 overflow-y-auto px-3.5 py-2.5 flex flex-col justify-between gap-2",
-			style: { fontSize: `${Math.round(12 * bodyScale)}px` },
-			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "space-y-1.5",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between gap-2 font-semibold",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Photoelectric Escape Model" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "font-mono-tabular shrink-0",
-							style: { color: theme.vars.accent },
-							children: [
-								"Observed: ",
-								hudStats.escapePct.toFixed(1),
-								"%"
-							]
-						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-						className: "leading-relaxed",
-						style: {
-							color: theme.vars.textSecondary,
-							fontSize: "0.9em"
-						},
-						children: [
-							"Surface electrons eject with",
-							" ",
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "font-mono-tabular font-semibold",
-								children: [
-									"KEmax = ",
-									physics.keMaxEv.toFixed(2),
-									" eV"
-								]
-							}),
-							". Deeper electrons lose energy colliding with ions (+); higher frequency",
-							" ",
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "font-mono-tabular",
-								children: "hf"
-							}),
-							" lets a higher percentage survive collisions and overcome",
-							" ",
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "font-mono-tabular",
-								children: [
-									"W = ",
-									physics.workFunctionEv.toFixed(2),
-									" eV"
-								]
-							}),
-							"."
-						]
-					})]
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "pt-1.5 border-t space-y-1",
-					style: { borderColor: theme.vars.borderHairline },
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between gap-2",
-						style: { fontSize: "0.92em" },
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "font-semibold",
-							style: { color: theme.vars.textPrimary },
-							children: [
-								"Electrons Escaping Metal Surface (f = ",
-								physics.frequencyTHz.toFixed(2),
-								" ×10¹⁴ Hz)"
-							]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "font-mono-tabular font-bold shrink-0",
-							style: { color: physics.aboveThreshold ? theme.isMonochrome ? "#000000" : theme.vars.successColor : theme.vars.textMuted },
-							children: [theoreticalEscapePct.toFixed(1), "%"]
-						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						role: "progressbar",
-						"aria-label": "Percentage of electrons escaping metal surface",
-						"aria-valuemin": 0,
-						"aria-valuemax": 100,
-						"aria-valuenow": Number(theoreticalEscapePct.toFixed(1)),
-						className: "relative w-full rounded border overflow-hidden shadow-inner",
-						style: {
-							height: `${Math.round(20 * Math.min(1.6, bodyScale))}px`,
-							backgroundColor: theme.vars.bgSurface,
-							borderColor: theme.vars.axisColor
-						},
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "h-full transition-all duration-150 ease-out",
-								style: {
-									width: `${theoreticalEscapePct}%`,
-									backgroundColor: theme.isMonochrome ? "#111111" : theme.vars.successColor
-								}
-							}),
-							[
-								25,
-								50,
-								75
-							].map((tick) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "absolute top-0 bottom-0 w-px pointer-events-none opacity-30",
-								style: {
-									left: `${tick}%`,
-									backgroundColor: theme.vars.axisColor
-								}
-							}, tick)),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "absolute inset-0 flex items-center justify-center font-mono-tabular font-bold pointer-events-none",
-								style: {
-									fontSize: "0.88em",
-									color: theoreticalEscapePct > 54 ? theme.vars.accentContrast : theme.vars.textPrimary
-								},
-								children: physics.aboveThreshold ? `${theoreticalEscapePct.toFixed(1)}% Escape` : "0.0% (hf < W)"
-							})
-						]
-					})]
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1 border-t font-mono-tabular",
-					style: {
-						color: theme.vars.textMuted,
-						borderColor: theme.vars.borderHairline,
-						fontSize: "0.86em"
-					},
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Photons: ", hudStats.photonsHit] }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Surface KEmax: ", hudStats.escapedSurfaceMax] }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Scattered: ", hudStats.escapedScattered] }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Recaptured: ", hudStats.recaptured] })
-					]
-				})
-			]
-		});
-	};
-	const dockedHudFit = Math.max(1, Math.min(hudBoxSize.width / 430, hudBoxSize.height / 245));
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "relative w-full h-full overflow-hidden select-none",
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("canvas", {
-				ref: canvasRef,
-				className: "w-full h-full cursor-grab active:cursor-grabbing block"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "absolute top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-auto",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					onClick: onFireSinglePhoton,
-					title: "Fire an individual photon onto the metal surface",
-					className: "flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-semibold cursor-pointer shadow-md whitespace-nowrap transition-all active:scale-[0.98]",
-					style: {
-						backgroundColor: params.photonRate === 0 ? theme.vars.accent : theme.vars.bgPanel,
-						borderColor: params.photonRate === 0 ? theme.vars.accent : theme.vars.borderHairline,
-						color: params.photonRate === 0 ? theme.vars.accentContrast : theme.vars.textPrimary
-					},
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "w-3.5 h-3.5 shrink-0" }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Fire Individual Photon" }),
-						params.photonRate === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "px-1.5 py-0.5 rounded text-[10px] font-mono-tabular",
-							style: {
-								backgroundColor: "rgba(255,255,255,0.2)",
-								color: theme.vars.accentContrast
-							},
-							children: "N = 0"
-						})
-					]
-				})
-			}),
-			!hudPoppedOut && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "absolute top-3 left-3 flex flex-col rounded border shadow-lg overflow-hidden",
-				style: {
-					width: hudBoxSize.width,
-					height: hudBoxSize.height,
-					backgroundColor: theme.vars.bgPanel,
-					borderColor: theme.vars.borderHairline,
-					color: theme.vars.textPrimary
-				},
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between gap-2 px-2.5 py-1 border-b shrink-0",
-						style: {
-							backgroundColor: theme.vars.bgSurface,
-							borderColor: theme.vars.borderHairline
-						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-[11px] font-semibold truncate",
-							children: "Atomic Lattice Scattering & Escape Depth"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: () => setHudPoppedOut(true),
-							title: "Pop out scattering & escape depth window",
-							className: "flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium cursor-pointer shrink-0",
-							style: {
-								backgroundColor: theme.vars.bgPanel,
-								borderColor: theme.vars.borderHairline,
-								color: theme.vars.textPrimary
-							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Maximize2, { className: "w-3 h-3" }), "Pop-out"]
-						})]
-					}),
-					renderHudBody(dockedHudFit),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						onMouseDown: startHudBoxResize,
-						title: "Drag corner handle to resize window",
-						className: "absolute bottom-0 right-0 w-4 h-4 cursor-nwse-resize flex items-end justify-end p-0.5",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
-							width: "10",
-							height: "10",
-							viewBox: "0 0 10 10",
-							fill: "none",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-								d: "M9 1L1 9M9 5L5 9",
-								stroke: theme.vars.textMuted,
-								strokeWidth: "1.4",
-								strokeLinecap: "round"
-							})
-						})
-					})
-				]
-			}),
-			hudPoppedOut && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FloatingWindow, {
-				title: "Atomic Lattice Scattering & Escape Depth",
-				theme,
-				initialX: 60,
-				initialY: 100,
-				initialWidth: 540,
-				initialHeight: 320,
-				minWidth: 310,
-				minHeight: 210,
-				onRedock: () => setHudPoppedOut(false),
-				onClose: () => setHudPoppedOut(false),
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "w-full h-full flex flex-col",
-					children: renderHudBody(1.18)
-				})
-			}),
-			!kePoppedOut && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "absolute top-3 right-3 flex flex-col rounded border shadow-lg overflow-hidden",
-				style: {
-					width: keBoxSize.width,
-					height: keBoxSize.height,
-					backgroundColor: theme.vars.bgPanel,
-					borderColor: theme.vars.borderHairline,
-					color: theme.vars.textPrimary
-				},
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between gap-2 px-2.5 py-1 border-b shrink-0",
-						style: {
-							backgroundColor: theme.vars.bgSurface,
-							borderColor: theme.vars.borderHairline
-						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-[11px] font-semibold truncate",
-							children: "Ejected Electron KE Distribution"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: () => setKePoppedOut(true),
-							title: "Pop out KE distribution into larger draggable window",
-							className: "flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium cursor-pointer shrink-0",
-							style: {
-								backgroundColor: theme.vars.bgPanel,
-								borderColor: theme.vars.borderHairline,
-								color: theme.vars.textPrimary
-							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Maximize2, { className: "w-3 h-3" }), "Pop-out"]
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "flex-1 min-h-0 p-1.5",
-						children: renderKeDistributionSvg()
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						onMouseDown: startKeBoxResize,
-						title: "Drag corner handle to resize KE distribution graph",
-						className: "absolute bottom-0 left-0 w-4 h-4 cursor-nesw-resize flex items-end justify-start p-0.5",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
-							width: "10",
-							height: "10",
-							viewBox: "0 0 10 10",
-							fill: "none",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-								d: "M1 1L9 9M1 5L5 9",
-								stroke: theme.vars.textMuted,
-								strokeWidth: "1.4",
-								strokeLinecap: "round"
-							})
-						})
-					})
-				]
-			}),
-			kePoppedOut && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FloatingWindow, {
-				title: "Ejected Electron KE Distribution",
-				theme,
-				initialX: 340,
-				initialY: 110,
-				initialWidth: 560,
-				initialHeight: 360,
-				minWidth: 300,
-				minHeight: 220,
-				onRedock: () => setKePoppedOut(false),
-				onClose: () => setKePoppedOut(false),
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "w-full h-full flex flex-col p-3",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between text-xs mb-2 shrink-0",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "font-mono-tabular font-semibold",
-							style: { color: theme.vars.accent },
-							children: physics.aboveThreshold ? `KEmax = ${physics.keMaxEv.toFixed(2)} eV · Surface: ${hudStats.escapedSurfaceMax} · Scattered: ${hudStats.escapedScattered}` : "Below threshold (0 eV)"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: () => setKePoppedOut(false),
-							className: "flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium cursor-pointer",
-							style: {
-								backgroundColor: theme.vars.bgSurface,
-								borderColor: theme.vars.borderHairline,
-								color: theme.vars.textPrimary
-							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minimize2, { className: "w-3 h-3" }), "Dock"]
-						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "flex-1 min-h-0",
-						children: renderKeDistributionSvg()
-					})]
-				})
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "pointer-events-auto px-2.5 py-1 rounded border text-[11px]",
-					style: {
-						backgroundColor: theme.vars.bgPanel,
-						borderColor: theme.vars.borderHairline,
-						color: theme.vars.textSecondary
-					},
-					children: "Left-drag: Pan · Scroll: Zoom · Green: Surface KEmax · Blue: Scattered Escape · Amber: Recaptured"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "pointer-events-auto flex flex-wrap items-center gap-1.5",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-0.5 p-0.5 rounded border",
-							style: {
-								backgroundColor: theme.vars.bgPanel,
-								borderColor: theme.vars.borderHairline
-							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: () => onChangeParams({ paused: !params.paused }),
-								title: params.paused ? "Resume" : "Pause",
-								className: "p-1 rounded cursor-pointer",
-								style: { color: theme.vars.textPrimary },
-								children: params.paused ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pause, { className: "w-3.5 h-3.5" })
-							}), SPEED_PRESETS$1.map((sp) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: () => onChangeParams({
-									simSpeed: sp.value,
-									paused: false
-								}),
-								className: "px-1.5 py-0.5 rounded text-[11px] font-mono-tabular font-medium cursor-pointer whitespace-nowrap",
-								style: {
-									backgroundColor: params.simSpeed === sp.value ? theme.vars.accent : "transparent",
-									color: params.simSpeed === sp.value ? theme.vars.accentContrast : theme.vars.textSecondary
-								},
-								children: sp.label
-							}, sp.value))]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-1.5 px-2 py-1 rounded border text-[11px]",
-							style: {
-								backgroundColor: theme.vars.bgPanel,
-								borderColor: theme.vars.borderHairline,
-								color: theme.vars.textPrimary
-							},
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ZoomIn, {
-									className: "w-3.5 h-3.5 shrink-0",
-									style: { color: theme.vars.textMuted }
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "whitespace-nowrap",
-									style: { color: theme.vars.textSecondary },
-									children: "Text"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									"aria-label": "Main display annotation magnification",
-									type: "range",
-									min: 1,
-									max: 3,
-									step: .1,
-									value: params.displayAnnotScale,
-									onChange: (e) => onChangeParams({ displayAnnotScale: Number(e.target.value) }),
-									className: "w-16 lab-slider"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "font-mono-tabular font-semibold w-7 text-right",
-									children: [params.displayAnnotScale.toFixed(1), "×"]
-								})
-							]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: resetHistogram,
-							className: "flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-medium cursor-pointer whitespace-nowrap",
-							style: {
-								backgroundColor: theme.vars.bgPanel,
-								borderColor: theme.vars.borderHairline,
-								color: theme.vars.textPrimary
-							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "w-3.5 h-3.5" }), "Clear Histogram"]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: () => {
-								viewRef.current.zoom = 1;
-								viewRef.current.panX = 0;
-								viewRef.current.panY = 0;
-							},
-							className: "flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-medium cursor-pointer whitespace-nowrap",
-							style: {
-								backgroundColor: theme.vars.bgPanel,
-								borderColor: theme.vars.borderHairline,
-								color: theme.vars.textPrimary
-							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCcw, { className: "w-3.5 h-3.5" }), "Reset View"]
-						})
-					]
-				})]
-			})
-		]
-	});
-};
 // src/data/presets.ts
+var import_client = require_client();
 var METALS = [
 	{
 		id: "cesium",
@@ -14085,6 +12750,63 @@ function computeEscapeFraction(photonEnergyEv, workFunctionEv) {
 	return Math.min(.65, Math.max(0, baseYield));
 }
 /**
+* Step-edged photoelectron kinetic energy spectrum for a metal surface:
+* Combines (1) low-energy inelastic scattering secondary-electron peak,
+* (2) valence-band density-of-states plateau extending toward KEmax, and
+* (3) sharp Fermi-Dirac edge cutoff centered at KEmax = hf - W.
+*/
+function evaluateKeSpectrumComponents(ekEv, keMaxEv) {
+	if (keMaxEv <= .01 || ekEv <= 0) return {
+		secondary: 0,
+		valenceBand: 0,
+		total: 0
+	};
+	const u = ekEv / keMaxEv;
+	if (u > 1.15) return {
+		secondary: 0,
+		valenceBand: 0,
+		total: 0
+	};
+	const fermiWidth = Math.max(.014, Math.min(.03, .06 / Math.max(.5, keMaxEv)));
+	const fermiEdge = 1 / (1 + Math.exp((u - 1) / fermiWidth));
+	const secondary = .66 * Math.pow(u / .22, 1.2) * Math.exp(1.2 * (1 - u / .22)) * fermiEdge;
+	const valenceBand = .36 * (1 - Math.exp(-u / .2)) * Math.max(.2, 1.18 - .24 * u) * fermiEdge;
+	return {
+		secondary: Math.max(0, secondary),
+		valenceBand: Math.max(0, valenceBand),
+		total: Math.max(0, secondary + valenceBand)
+	};
+}
+function evaluateKeSpectrumIntensity(ekEv, keMaxEv) {
+	return evaluateKeSpectrumComponents(ekEv, keMaxEv).total;
+}
+function sampleKeSpectrumEv(keMaxEv) {
+	if (keMaxEv <= .01) return {
+		ekEv: 0,
+		secondaryWeight: 0
+	};
+	let envMax = .01;
+	for (let i = 1; i <= 40; i++) {
+		const val = evaluateKeSpectrumIntensity(i / 40 * keMaxEv * 1.06, keMaxEv);
+		if (val > envMax) envMax = val;
+	}
+	envMax *= 1.06;
+	for (let attempt = 0; attempt < 48; attempt++) {
+		const cand = (.005 + Math.random() * 1.065) * keMaxEv;
+		const comp = evaluateKeSpectrumComponents(cand, keMaxEv);
+		if (Math.random() * envMax <= comp.total) return {
+			ekEv: cand,
+			secondaryWeight: comp.total > 0 ? comp.secondary / comp.total : .5
+		};
+	}
+	const fallback = .22 * keMaxEv;
+	const fbComp = evaluateKeSpectrumComponents(fallback, keMaxEv);
+	return {
+		ekEv: fallback,
+		secondaryWeight: fbComp.total > 0 ? fbComp.secondary / fbComp.total : .6
+	};
+}
+/**
 * Geometric collection efficiency as a function of cathode concavity/convexity.
 * c = 1.0 places the paraboloid focus at the spherical collector (optimum = 1.0).
 * Moving toward flat (0), convex (< 0), or over-focused (> 1) causes emitted electrons
@@ -14193,6 +12915,1516 @@ function computeDerivedPhysics(wavelengthNm, photonRate, collectorVoltage, metal
 		spectrumBandLabel: getSpectrumBandLabel(wavelengthNm)
 	};
 }
+// node_modules/react/cjs/react-jsx-runtime.production.js
+/**
+* @license React
+* react-jsx-runtime.production.js
+*
+* Copyright (c) Meta Platforms, Inc. and affiliates.
+*
+* This source code is licensed under the MIT license found in the
+* LICENSE file in the root directory of this source tree.
+*/
+var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
+	function jsxProd(type, config, maybeKey) {
+		var key = null;
+		void 0 !== maybeKey && (key = "" + maybeKey);
+		void 0 !== config.key && (key = "" + config.key);
+		if ("key" in config) {
+			maybeKey = {};
+			for (var propName in config) "key" !== propName && (maybeKey[propName] = config[propName]);
+		} else maybeKey = config;
+		config = maybeKey.ref;
+		return {
+			$$typeof: REACT_ELEMENT_TYPE,
+			type,
+			key,
+			ref: void 0 !== config ? config : null,
+			props: maybeKey
+		};
+	}
+	exports.jsx = jsxProd;
+	exports.jsxs = jsxProd;
+}));
+// src/components/FloatingWindow.tsx
+var import_jsx_runtime = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = require_react_jsx_runtime_production();
+})))();
+var FloatingWindow = ({ title, theme, initialX = 80, initialY = 80, initialWidth = 540, initialHeight = 380, minWidth = 320, minHeight = 240, onClose, onRedock, redockLabel = "Re-dock", children }) => {
+	const [pos, setPos] = (0, import_react.useState)({
+		x: initialX,
+		y: initialY
+	});
+	const [size, setSize] = (0, import_react.useState)({
+		width: initialWidth,
+		height: initialHeight
+	});
+	const dragRef = (0, import_react.useRef)({
+		mode: null,
+		startX: 0,
+		startY: 0,
+		origX: 0,
+		origY: 0,
+		origW: 0,
+		origH: 0
+	});
+	(0, import_react.useEffect)(() => {
+		const onMove = (e) => {
+			const d = dragRef.current;
+			if (!d.mode) return;
+			const dx = e.clientX - d.startX;
+			const dy = e.clientY - d.startY;
+			if (d.mode === "move") setPos({
+				x: Math.max(8, Math.min(window.innerWidth - 160, d.origX + dx)),
+				y: Math.max(8, Math.min(window.innerHeight - 80, d.origY + dy))
+			});
+			else if (d.mode === "resize") setSize({
+				width: Math.max(minWidth, Math.min(window.innerWidth - d.origX - 12, d.origW + dx)),
+				height: Math.max(minHeight, Math.min(window.innerHeight - d.origY - 12, d.origH + dy))
+			});
+		};
+		const onUp = () => {
+			dragRef.current.mode = null;
+		};
+		window.addEventListener("mousemove", onMove);
+		window.addEventListener("mouseup", onUp);
+		return () => {
+			window.removeEventListener("mousemove", onMove);
+			window.removeEventListener("mouseup", onUp);
+		};
+	}, [minHeight, minWidth]);
+	const startDrag = (mode, e) => {
+		e.preventDefault();
+		dragRef.current = {
+			mode,
+			startX: e.clientX,
+			startY: e.clientY,
+			origX: pos.x,
+			origY: pos.y,
+			origW: size.width,
+			origH: size.height
+		};
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "fixed z-50 flex flex-col rounded-lg border shadow-2xl overflow-hidden",
+		style: {
+			left: pos.x,
+			top: pos.y,
+			width: size.width,
+			height: size.height,
+			backgroundColor: theme.vars.bgPanel,
+			borderColor: theme.vars.borderHairline,
+			color: theme.vars.textPrimary
+		},
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				onMouseDown: (e) => startDrag("move", e),
+				className: "flex items-center justify-between gap-2 px-3 py-2 border-b cursor-move select-none shrink-0",
+				style: {
+					backgroundColor: theme.vars.bgSurface,
+					borderColor: theme.vars.borderHairline
+				},
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "text-xs font-semibold truncate",
+					children: title
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-1.5 shrink-0",
+					onMouseDown: (e) => e.stopPropagation(),
+					children: [onRedock && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: onRedock,
+						className: "flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium cursor-pointer whitespace-nowrap",
+						style: {
+							backgroundColor: theme.vars.bgPanel,
+							borderColor: theme.vars.borderHairline,
+							color: theme.vars.textPrimary
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minimize2, { className: "w-3 h-3" }), redockLabel]
+					}), onClose && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: onClose,
+						"aria-label": `Close ${title}`,
+						className: "p-1 rounded hover:opacity-80 cursor-pointer",
+						style: { color: theme.vars.textSecondary },
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-3.5 h-3.5" })
+					})]
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "flex-1 min-h-0 overflow-auto",
+				children
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				onMouseDown: (e) => startDrag("resize", e),
+				title: "Drag to resize window",
+				className: "absolute bottom-0 right-0 w-4 h-4 cursor-nwse-resize flex items-end justify-end p-0.5",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+					width: "10",
+					height: "10",
+					viewBox: "0 0 10 10",
+					fill: "none",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+						d: "M9 1L1 9M9 5L5 9",
+						stroke: theme.vars.textMuted,
+						strokeWidth: "1.4",
+						strokeLinecap: "round"
+					})
+				})
+			})
+		]
+	});
+};
+// src/components/AtomicScaleView.tsx
+var WORLD_W = 900;
+var WORLD_H = 560;
+var SURFACE_Y = 210;
+var SPEED_PRESETS$1 = [
+	{
+		label: "1×",
+		value: 1
+	},
+	{
+		label: "0.5×",
+		value: .5
+	},
+	{
+		label: "0.25×",
+		value: .25
+	},
+	{
+		label: "0.1×",
+		value: .1
+	}
+];
+var AtomicScaleView = ({ params, physics, theme, singlePhotonNonce, onFireSinglePhoton, onChangeParams }) => {
+	const canvasRef = (0, import_react.useRef)(null);
+	const liveRef = (0, import_react.useRef)({
+		params,
+		physics,
+		theme
+	});
+	liveRef.current = {
+		params,
+		physics,
+		theme
+	};
+	const fireSinglePhotonRef = (0, import_react.useRef)(null);
+	const clearParticlesRef = (0, import_react.useRef)(null);
+	const prevSingleNonceRef = (0, import_react.useRef)(singlePhotonNonce);
+	(0, import_react.useEffect)(() => {
+		if (singlePhotonNonce !== prevSingleNonceRef.current) {
+			prevSingleNonceRef.current = singlePhotonNonce;
+			fireSinglePhotonRef.current?.();
+		}
+	}, [singlePhotonNonce]);
+	const viewRef = (0, import_react.useRef)({
+		zoom: 1,
+		panX: 0,
+		panY: 0,
+		dragging: false,
+		lastX: 0,
+		lastY: 0
+	});
+	const statsRef = (0, import_react.useRef)({
+		photonsHit: 0,
+		escapedTotal: 0,
+		escapedSurfaceMax: 0,
+		escapedScattered: 0,
+		recaptured: 0,
+		bins: new Array(24).fill(0)
+	});
+	const [hudStats, setHudStats] = (0, import_react.useState)({
+		photonsHit: 0,
+		escapedTotal: 0,
+		escapedSurfaceMax: 0,
+		escapedScattered: 0,
+		recaptured: 0,
+		escapePct: 0,
+		bins: new Array(24).fill(0)
+	});
+	const [hudPoppedOut, setHudPoppedOut] = (0, import_react.useState)(false);
+	const [hudBoxSize, setHudBoxSize] = (0, import_react.useState)({
+		width: 430,
+		height: 245
+	});
+	const hudResizeRef = (0, import_react.useRef)(null);
+	const startHudBoxResize = (e) => {
+		e.preventDefault();
+		e.stopPropagation();
+		hudResizeRef.current = {
+			startX: e.clientX,
+			startY: e.clientY,
+			origW: hudBoxSize.width,
+			origH: hudBoxSize.height
+		};
+		const onMove = (ev) => {
+			const d = hudResizeRef.current;
+			if (!d) return;
+			const nextW = Math.max(270, Math.min(780, d.origW + (ev.clientX - d.startX)));
+			const nextH = Math.max(175, Math.min(540, d.origH + (ev.clientY - d.startY)));
+			setHudBoxSize({
+				width: nextW,
+				height: nextH
+			});
+		};
+		const onUp = () => {
+			hudResizeRef.current = null;
+			window.removeEventListener("mousemove", onMove);
+			window.removeEventListener("mouseup", onUp);
+		};
+		window.addEventListener("mousemove", onMove);
+		window.addEventListener("mouseup", onUp);
+	};
+	const [kePoppedOut, setKePoppedOut] = (0, import_react.useState)(false);
+	const [keBoxSize, setKeBoxSize] = (0, import_react.useState)({
+		width: 340,
+		height: 225
+	});
+	const keResizeRef = (0, import_react.useRef)(null);
+	const startKeBoxResize = (e) => {
+		e.preventDefault();
+		e.stopPropagation();
+		keResizeRef.current = {
+			startX: e.clientX,
+			startY: e.clientY,
+			origW: keBoxSize.width,
+			origH: keBoxSize.height
+		};
+		const onMove = (ev) => {
+			const d = keResizeRef.current;
+			if (!d) return;
+			const nextW = Math.max(240, Math.min(760, d.origW + (d.startX - ev.clientX)));
+			const nextH = Math.max(165, Math.min(520, d.origH + (ev.clientY - d.startY)));
+			setKeBoxSize({
+				width: nextW,
+				height: nextH
+			});
+		};
+		const onUp = () => {
+			keResizeRef.current = null;
+			window.removeEventListener("mousemove", onMove);
+			window.removeEventListener("mouseup", onUp);
+		};
+		window.addEventListener("mousemove", onMove);
+		window.addEventListener("mouseup", onUp);
+	};
+	const resetHistogram = () => {
+		clearParticlesRef.current?.();
+		statsRef.current = {
+			photonsHit: 0,
+			escapedTotal: 0,
+			escapedSurfaceMax: 0,
+			escapedScattered: 0,
+			recaptured: 0,
+			bins: new Array(24).fill(0)
+		};
+		setHudStats({
+			photonsHit: 0,
+			escapedTotal: 0,
+			escapedSurfaceMax: 0,
+			escapedScattered: 0,
+			recaptured: 0,
+			escapePct: 0,
+			bins: new Array(24).fill(0)
+		});
+	};
+	(0, import_react.useEffect)(() => {
+		resetHistogram();
+	}, [
+		params.wavelengthNm,
+		params.metalId,
+		params.customWorkFunctionEv
+	]);
+	(0, import_react.useEffect)(() => {
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return;
+		const ions = [];
+		const cols = 15;
+		const rows = 6;
+		const startX = 75;
+		const spacingX = 52;
+		const startY = 244;
+		const spacingY = 50;
+		for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+			const offset = r % 2 === 1 ? spacingX * .5 : 0;
+			const bx = startX + c * spacingX + offset;
+			const by = startY + r * spacingY;
+			if (bx < 860) ions.push({
+				x: bx,
+				y: by,
+				baseX: bx,
+				baseY: by,
+				phase: Math.random() * Math.PI * 2,
+				flash: 0
+			});
+		}
+		const seaElectrons = [];
+		for (let i = 0; i < 85; i++) {
+			const layer = Math.floor(Math.random() * 5);
+			seaElectrons.push({
+				x: 45 + Math.random() * 810,
+				y: 224 + Math.random() * 315,
+				vx: (Math.random() - .5) * 45,
+				vy: (Math.random() - .5) * 45,
+				layer
+			});
+		}
+		const photons = [];
+		const excited = [];
+		const rings = [];
+		clearParticlesRef.current = () => {
+			photons.length = 0;
+			excited.length = 0;
+			rings.length = 0;
+		};
+		const spawnSingleAtomicPhoton = (centerBias = false) => {
+			const ph = liveRef.current.physics;
+			const plannedEscape = ph.aboveThreshold && Math.random() < ph.escapeFraction;
+			let plannedKeEv = 0;
+			let plannedPrimary = false;
+			let penetration = 24 + Math.random() * 155;
+			if (plannedEscape) {
+				const sampled = sampleKeSpectrumEv(ph.keMaxEv);
+				plannedKeEv = sampled.ekEv;
+				plannedPrimary = Math.random() >= sampled.secondaryWeight;
+				penetration = plannedPrimary ? 10 + Math.random() * 18 : 32 + Math.random() * 44;
+			} else if (ph.aboveThreshold) penetration = 72 + Math.random() * 115;
+			const startX = centerBias ? 280 + Math.random() * 240 : 110 + Math.random() * 540;
+			photons.push({
+				x: startX - 95,
+				y: -15,
+				vx: 135,
+				vy: 295,
+				targetDepthY: SURFACE_Y + penetration,
+				plannedEscape,
+				plannedKeEv,
+				plannedPrimary,
+				active: true
+			});
+		};
+		fireSinglePhotonRef.current = () => {
+			spawnSingleAtomicPhoton(true);
+		};
+		let spawnAcc = 0;
+		let lastTime = performance.now();
+		let lastHudUpdate = 0;
+		let frameId = 0;
+		const handleWheel = (e) => {
+			e.preventDefault();
+			const factor = e.deltaY < 0 ? 1.1 : .91;
+			viewRef.current.zoom = Math.max(.55, Math.min(3.2, viewRef.current.zoom * factor));
+		};
+		const handleMouseDown = (e) => {
+			if (e.button === 0) {
+				viewRef.current.dragging = true;
+				viewRef.current.lastX = e.clientX;
+				viewRef.current.lastY = e.clientY;
+			}
+		};
+		const handleMouseMove = (e) => {
+			if (!viewRef.current.dragging) return;
+			const dx = e.clientX - viewRef.current.lastX;
+			const dy = e.clientY - viewRef.current.lastY;
+			viewRef.current.lastX = e.clientX;
+			viewRef.current.lastY = e.clientY;
+			viewRef.current.panX += dx;
+			viewRef.current.panY += dy;
+		};
+		const handleMouseUp = () => {
+			viewRef.current.dragging = false;
+		};
+		const preventContext = (e) => e.preventDefault();
+		canvas.addEventListener("wheel", handleWheel, { passive: false });
+		canvas.addEventListener("mousedown", handleMouseDown);
+		window.addEventListener("mousemove", handleMouseMove);
+		window.addEventListener("mouseup", handleMouseUp);
+		canvas.addEventListener("contextmenu", preventContext);
+		const resizeCanvas = () => {
+			const parent = canvas.parentElement;
+			if (!parent) return;
+			const dpr = Math.min(window.devicePixelRatio || 1, 2);
+			const w = parent.clientWidth || 800;
+			const h = parent.clientHeight || 500;
+			canvas.width = Math.round(w * dpr);
+			canvas.height = Math.round(h * dpr);
+			canvas.style.width = `${w}px`;
+			canvas.style.height = `${h}px`;
+		};
+		resizeCanvas();
+		const ro = new ResizeObserver(resizeCanvas);
+		if (canvas.parentElement) ro.observe(canvas.parentElement);
+		const tick = () => {
+			const now = performance.now();
+			const rawDt = Math.min(.05, (now - lastTime) / 1e3);
+			lastTime = now;
+			const { params: p, physics: ph, theme: th } = liveRef.current;
+			const dt = p.paused ? 0 : rawDt * p.simSpeed;
+			const mono = th.isMonochrome;
+			const annotScale = p.displayAnnotScale;
+			if (dt > 0) {
+				for (let i = 0; i < ions.length; i++) {
+					const ion = ions[i];
+					ion.phase += dt * 4.2;
+					ion.x = ion.baseX + Math.cos(ion.phase) * 1.4;
+					ion.y = ion.baseY + Math.sin(ion.phase * 1.3) * 1.4;
+					ion.flash = Math.max(0, ion.flash - dt * 2.5);
+				}
+				for (let i = 0; i < seaElectrons.length; i++) {
+					const se = seaElectrons[i];
+					se.x += se.vx * dt;
+					se.y += se.vy * dt;
+					if (se.x < 30 || se.x > 870) se.vx *= -1;
+					if (se.y < 220 || se.y > 542) se.vy *= -1;
+				}
+				if (p.photonRate > 0) {
+					const spawnRate = 2.5 + p.photonRate / 100 * 14;
+					spawnAcc += dt * spawnRate;
+					while (spawnAcc >= 1) {
+						spawnAcc -= 1;
+						spawnSingleAtomicPhoton(false);
+					}
+				}
+				for (let i = photons.length - 1; i >= 0; i--) {
+					const pt = photons[i];
+					pt.x += pt.vx * dt;
+					pt.y += pt.vy * dt;
+					if (pt.y >= pt.targetDepthY) {
+						pt.active = false;
+						photons.splice(i, 1);
+						statsRef.current.photonsHit += 1;
+						if (!ph.aboveThreshold) {
+							rings.push({
+								x: pt.x,
+								y: pt.y,
+								r: 4,
+								alpha: .75,
+								label: "hf < W"
+							});
+							statsRef.current.recaptured += 1;
+						} else if (pt.plannedEscape) {
+							const speedBase = 165 + Math.sqrt(Math.max(.2, ph.photonEnergyEv)) * 46;
+							if (pt.plannedPrimary) {
+								const angle = -Math.PI / 2 + (Math.random() - .5) * .55;
+								const isSurfaceMax = pt.plannedKeEv >= ph.keMaxEv * .93;
+								excited.push({
+									x: pt.x,
+									y: pt.y,
+									vx: Math.cos(angle) * speedBase,
+									vy: Math.sin(angle) * speedBase,
+									totalEnergyEv: ph.workFunctionEv + pt.plannedKeEv,
+									collisions: 0,
+									escaped: false,
+									isSurfaceMax,
+									willEscape: true,
+									targetEscapeKeEv: pt.plannedKeEv,
+									collisionsPlanned: 0,
+									plannedLossPerHit: 0,
+									escapedKeEv: 0,
+									trail: [{
+										x: pt.x,
+										y: pt.y
+									}],
+									age: 0,
+									active: true
+								});
+							} else {
+								const collisionsPlanned = pt.plannedKeEv < ph.keMaxEv * .35 && Math.random() < .5 ? 2 : 1;
+								const extraLoss = (.25 + Math.random() * .65) * Math.max(.15, ph.keMaxEv - pt.plannedKeEv);
+								const startExcess = Math.min(ph.keMaxEv, pt.plannedKeEv + extraLoss);
+								const plannedLossPerHit = Math.max(.04, (startExcess - pt.plannedKeEv) / collisionsPlanned);
+								const angle = -Math.PI / 2 + (Math.random() - .5) * 1.15;
+								excited.push({
+									x: pt.x,
+									y: pt.y,
+									vx: Math.cos(angle) * speedBase,
+									vy: Math.sin(angle) * speedBase,
+									totalEnergyEv: ph.workFunctionEv + startExcess,
+									collisions: 0,
+									escaped: false,
+									isSurfaceMax: false,
+									willEscape: true,
+									targetEscapeKeEv: pt.plannedKeEv,
+									collisionsPlanned,
+									plannedLossPerHit,
+									escapedKeEv: 0,
+									trail: [{
+										x: pt.x,
+										y: pt.y
+									}],
+									age: 0,
+									active: true
+								});
+							}
+						} else {
+							const speedBase = 150 + Math.sqrt(Math.max(.2, ph.photonEnergyEv)) * 42;
+							const angle = Math.PI * (.15 + Math.random() * .7) * (Math.random() < .65 ? 1 : -1);
+							const startExcess = (.25 + .72 * Math.random()) * ph.keMaxEv;
+							excited.push({
+								x: pt.x,
+								y: pt.y,
+								vx: Math.cos(angle) * speedBase,
+								vy: Math.sin(angle) * speedBase,
+								totalEnergyEv: ph.workFunctionEv + startExcess,
+								collisions: 0,
+								escaped: false,
+								isSurfaceMax: false,
+								willEscape: false,
+								targetEscapeKeEv: 0,
+								collisionsPlanned: 0,
+								plannedLossPerHit: 0,
+								escapedKeEv: 0,
+								trail: [{
+									x: pt.x,
+									y: pt.y
+								}],
+								age: 0,
+								active: true
+							});
+						}
+					}
+				}
+				const maxScaleEv = Math.max(2, Math.ceil(ph.keMaxEv + .8));
+				for (let i = excited.length - 1; i >= 0; i--) {
+					const el = excited[i];
+					el.age += dt;
+					el.x += el.vx * dt;
+					el.y += el.vy * dt;
+					if (el.trail.length === 0 || Math.hypot(el.x - el.trail[el.trail.length - 1].x, el.y - el.trail[el.trail.length - 1].y) > 5) {
+						el.trail.push({
+							x: el.x,
+							y: el.y
+						});
+						if (el.trail.length > 26) el.trail.shift();
+					}
+					if (!el.escaped) {
+						if ((!el.willEscape || el.collisions < el.collisionsPlanned && el.y > 216) && el.y > 216) for (let k = 0; k < ions.length; k++) {
+							const ion = ions[k];
+							if (Math.hypot(el.x - ion.x, el.y - ion.y) < 19 && el.age > .03) {
+								ion.flash = 1;
+								el.collisions += 1;
+								if (el.willEscape) {
+									const lossEv = el.plannedLossPerHit;
+									el.totalEnergyEv = Math.max(ph.workFunctionEv + el.targetEscapeKeEv, el.totalEnergyEv - lossEv);
+									rings.push({
+										x: ion.x,
+										y: ion.y,
+										r: 5,
+										alpha: .9,
+										label: `-${lossEv.toFixed(1)}eV`
+									});
+									const newAngle = el.collisions >= el.collisionsPlanned ? -Math.PI / 2 + (Math.random() - .5) * .7 : -Math.PI / 2 + (Math.random() - .5) * 1.45;
+									const newSpeed = Math.max(125, 135 + Math.sqrt(Math.max(.15, el.totalEnergyEv - ph.workFunctionEv)) * 65);
+									el.vx = Math.cos(newAngle) * newSpeed;
+									el.vy = Math.sin(newAngle) * newSpeed;
+									el.x += Math.cos(newAngle) * 20;
+									el.y += Math.sin(newAngle) * 20;
+								} else {
+									const lossEv = Math.max(.14, ph.keMaxEv * (.28 + Math.random() * .28));
+									el.totalEnergyEv -= lossEv;
+									rings.push({
+										x: ion.x,
+										y: ion.y,
+										r: 5,
+										alpha: .9,
+										label: `-${lossEv.toFixed(1)}eV`
+									});
+									const newAngle = Math.random() * Math.PI * 2;
+									const newSpeed = Math.max(85, 110 + Math.sqrt(Math.max(.2, el.totalEnergyEv)) * 42);
+									el.vx = Math.cos(newAngle) * newSpeed;
+									el.vy = Math.sin(newAngle) * newSpeed;
+									el.x += Math.cos(newAngle) * 18;
+									el.y += Math.sin(newAngle) * 18;
+									if (el.totalEnergyEv <= ph.workFunctionEv) {
+										el.active = false;
+										statsRef.current.recaptured += 1;
+										rings.push({
+											x: el.x,
+											y: el.y,
+											r: 6,
+											alpha: .8,
+											label: "Recaptured"
+										});
+									}
+								}
+								break;
+							}
+						}
+						if (el.active && el.willEscape && el.age > 1.35 && el.vy > -70) el.vy = -140;
+						if (el.active && !el.willEscape && el.age > 2.2) {
+							el.active = false;
+							statsRef.current.recaptured += 1;
+							rings.push({
+								x: el.x,
+								y: el.y,
+								r: 6,
+								alpha: .75,
+								label: "Recaptured"
+							});
+						}
+						if (el.active && (el.x < 35 || el.x > 865)) {
+							el.vx *= -1;
+							el.x = Math.max(36, Math.min(864, el.x));
+						}
+						if (el.active && el.y > 535) {
+							el.vy = -Math.abs(el.vy);
+							el.y = 534;
+						}
+						if (el.active && el.y <= SURFACE_Y) {
+							if (el.willEscape) {
+								if (el.collisions < el.collisionsPlanned) {
+									el.collisions = el.collisionsPlanned;
+									const remLoss = Math.max(.05, el.totalEnergyEv - (ph.workFunctionEv + el.targetEscapeKeEv));
+									rings.push({
+										x: el.x,
+										y: 224,
+										r: 5,
+										alpha: .85,
+										label: `-${remLoss.toFixed(1)}eV`
+									});
+								}
+								el.escaped = true;
+								el.escapedKeEv = Math.max(.02, el.targetEscapeKeEv);
+								const vacSpeed = 120 + Math.sqrt(el.escapedKeEv) * 90;
+								const ang = Math.atan2(el.vy, el.vx);
+								const upwardAng = ang < -.15 && ang > -Math.PI + .15 ? ang : -Math.PI / 2;
+								el.vx = Math.cos(upwardAng) * vacSpeed;
+								el.vy = Math.sin(upwardAng) * vacSpeed;
+								statsRef.current.escapedTotal += 1;
+								if (el.isSurfaceMax && el.collisions === 0) statsRef.current.escapedSurfaceMax += 1;
+								else statsRef.current.escapedScattered += 1;
+								const binIdx = Math.min(statsRef.current.bins.length - 1, Math.max(0, Math.floor(el.escapedKeEv / maxScaleEv * statsRef.current.bins.length)));
+								statsRef.current.bins[binIdx] += 1;
+							} else {
+								el.vy = Math.abs(el.vy);
+								el.y = 215;
+								el.totalEnergyEv -= Math.max(.25, ph.keMaxEv * .35);
+								if (el.totalEnergyEv <= ph.workFunctionEv) {
+									el.active = false;
+									statsRef.current.recaptured += 1;
+									rings.push({
+										x: el.x,
+										y: el.y,
+										r: 6,
+										alpha: .8,
+										label: "Recaptured"
+									});
+								}
+							}
+						}
+					} else {
+						el.vy -= p.collectorVoltage * 55 * dt;
+						if (el.y > 214 && el.vy > 0) el.active = false;
+					}
+					if (!el.active || el.y < -30 || el.x < -30 || el.x > 930 || el.age > 5) excited.splice(i, 1);
+				}
+				for (let i = rings.length - 1; i >= 0; i--) {
+					const r = rings[i];
+					r.r += dt * 36;
+					r.alpha -= dt * 1.15;
+					if (r.alpha <= 0) rings.splice(i, 1);
+				}
+			}
+			if (now - lastHudUpdate > 100) {
+				lastHudUpdate = now;
+				const st = statsRef.current;
+				const resolved = st.escapedTotal + st.recaptured;
+				const pct = resolved > 0 ? st.escapedTotal / resolved * 100 : 0;
+				setHudStats({
+					photonsHit: st.photonsHit,
+					escapedTotal: st.escapedTotal,
+					escapedSurfaceMax: st.escapedSurfaceMax,
+					escapedScattered: st.escapedScattered,
+					recaptured: st.recaptured,
+					escapePct: pct,
+					bins: [...st.bins]
+				});
+			}
+			const dpr = Math.min(window.devicePixelRatio || 1, 2);
+			const cssW = canvas.width / dpr;
+			const cssH = canvas.height / dpr;
+			ctx.save();
+			ctx.scale(dpr, dpr);
+			ctx.fillStyle = th.vars.sceneBg;
+			ctx.fillRect(0, 0, cssW, cssH);
+			const baseScale = Math.min(cssW / WORLD_W, cssH / WORLD_H);
+			const { zoom, panX, panY } = viewRef.current;
+			const scale = baseScale * zoom;
+			const offsetX = (cssW - WORLD_W * scale) / 2 + panX;
+			const offsetY = (cssH - WORLD_H * scale) / 2 + panY;
+			ctx.save();
+			ctx.translate(offsetX, offsetY);
+			ctx.scale(scale, scale);
+			ctx.fillStyle = th.vars.textMuted;
+			ctx.font = `600 ${Math.round(12 * annotScale)}px sans-serif`;
+			ctx.textAlign = "left";
+			ctx.fillText("VACUUM (Free Space)", 28, 128);
+			ctx.fillStyle = th.isDark ? "rgba(148, 163, 184, 0.12)" : "rgba(100, 116, 139, 0.14)";
+			ctx.fillRect(20, SURFACE_Y, 860, 338);
+			ctx.strokeStyle = mono ? "#000000" : th.vars.accent;
+			ctx.lineWidth = 2.5;
+			ctx.beginPath();
+			ctx.moveTo(20, SURFACE_Y);
+			ctx.lineTo(880, SURFACE_Y);
+			ctx.stroke();
+			ctx.fillStyle = th.vars.textPrimary;
+			ctx.font = `600 ${Math.round(12 * annotScale)}px sans-serif`;
+			ctx.fillText(`METAL SURFACE BARRIER (Work Function W = ${ph.workFunctionEv.toFixed(2)} eV)`, 28, 202);
+			ctx.fillStyle = mono ? "rgba(0,0,0,0.35)" : th.isDark ? "rgba(56, 189, 248, 0.45)" : "rgba(2, 132, 199, 0.45)";
+			for (let i = 0; i < seaElectrons.length; i++) {
+				const se = seaElectrons[i];
+				ctx.beginPath();
+				ctx.arc(se.x, se.y, 3.2, 0, Math.PI * 2);
+				ctx.fill();
+			}
+			for (let i = 0; i < ions.length; i++) {
+				const ion = ions[i];
+				ctx.beginPath();
+				ctx.arc(ion.x, ion.y, 12, 0, Math.PI * 2);
+				if (ion.flash > .05) ctx.fillStyle = mono ? "#666666" : th.vars.warningColor;
+				else ctx.fillStyle = mono ? "#d4d4d4" : th.isDark ? "#334155" : "#cbd5e1";
+				ctx.fill();
+				ctx.strokeStyle = mono ? "#000000" : th.vars.axisColor;
+				ctx.lineWidth = 1.4;
+				ctx.stroke();
+				ctx.fillStyle = mono ? "#000000" : th.vars.textPrimary;
+				ctx.font = `bold ${Math.round(12 * Math.min(2, annotScale))}px monospace`;
+				ctx.textAlign = "center";
+				ctx.textBaseline = "middle";
+				ctx.fillText("+", ion.x, ion.y + .5);
+			}
+			ctx.textBaseline = "alphabetic";
+			const pColor = mono ? "#000000" : ph.spectrumColorHex;
+			for (let i = 0; i < photons.length; i++) {
+				const pt = photons[i];
+				const ang = Math.atan2(pt.vy, pt.vx);
+				ctx.save();
+				ctx.translate(pt.x, pt.y);
+				ctx.rotate(ang);
+				ctx.strokeStyle = pColor;
+				ctx.lineWidth = 2.2;
+				ctx.beginPath();
+				for (let s = -30; s <= -4; s += 2) {
+					const wy = Math.sin(s * .48 + now * .02) * 4.5;
+					if (s === -30) ctx.moveTo(s, wy);
+					else ctx.lineTo(s, wy);
+				}
+				ctx.stroke();
+				ctx.fillStyle = pColor;
+				ctx.beginPath();
+				ctx.moveTo(6, 0);
+				ctx.lineTo(-5, -4.8);
+				ctx.lineTo(-5, 4.8);
+				ctx.closePath();
+				ctx.fill();
+				ctx.restore();
+			}
+			for (let i = 0; i < excited.length; i++) {
+				const el = excited[i];
+				const isMax = el.isSurfaceMax && el.collisions === 0;
+				const elColor = mono ? "#000000" : isMax ? th.vars.successColor : el.escaped ? th.vars.accent : th.vars.warningColor;
+				if (el.trail.length > 1) {
+					ctx.strokeStyle = elColor;
+					ctx.lineWidth = isMax ? 2.4 : 1.7;
+					ctx.setLineDash(el.escaped ? [] : [3, 3]);
+					ctx.beginPath();
+					ctx.moveTo(el.trail[0].x, el.trail[0].y);
+					for (let t = 1; t < el.trail.length; t++) ctx.lineTo(el.trail[t].x, el.trail[t].y);
+					ctx.stroke();
+					ctx.setLineDash([]);
+				}
+				ctx.fillStyle = elColor;
+				ctx.beginPath();
+				ctx.arc(el.x, el.y, isMax ? 5.8 : 4.8, 0, Math.PI * 2);
+				ctx.fill();
+				ctx.strokeStyle = th.vars.bgPanel;
+				ctx.lineWidth = 1.2;
+				ctx.stroke();
+				if (el.escaped && el.y > 40) {
+					ctx.fillStyle = elColor;
+					ctx.font = `bold ${Math.round(10 * annotScale)}px monospace`;
+					ctx.textAlign = "left";
+					ctx.fillText(isMax ? `KEmax ${el.escapedKeEv.toFixed(2)}eV` : `${el.escapedKeEv.toFixed(2)}eV`, el.x + 8, el.y + 3);
+				}
+			}
+			for (let i = 0; i < rings.length; i++) {
+				const rg = rings[i];
+				ctx.save();
+				ctx.globalAlpha = Math.max(0, rg.alpha);
+				ctx.strokeStyle = mono ? "#000000" : th.vars.warningColor;
+				ctx.lineWidth = 1.6;
+				ctx.beginPath();
+				ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+				ctx.stroke();
+				if (rg.label) {
+					ctx.fillStyle = mono ? "#000000" : th.vars.textPrimary;
+					ctx.font = `bold ${Math.round(10 * annotScale)}px monospace`;
+					ctx.textAlign = "left";
+					ctx.fillText(rg.label, rg.x + rg.r + 3, rg.y - 2);
+				}
+				ctx.restore();
+			}
+			ctx.restore();
+			ctx.restore();
+			frameId = requestAnimationFrame(tick);
+		};
+		frameId = requestAnimationFrame(tick);
+		return () => {
+			cancelAnimationFrame(frameId);
+			ro.disconnect();
+			canvas.removeEventListener("wheel", handleWheel);
+			canvas.removeEventListener("mousedown", handleMouseDown);
+			window.removeEventListener("mousemove", handleMouseMove);
+			window.removeEventListener("mouseup", handleMouseUp);
+			canvas.removeEventListener("contextmenu", preventContext);
+		};
+	}, []);
+	const hudScale = Math.min(1.85, 1 + (params.displayAnnotScale - 1) * .42);
+	const theoreticalEscapePct = Math.max(0, Math.min(100, physics.escapeFraction * 100));
+	const renderKeDistributionSvg = () => {
+		const W = 400;
+		const H = 220;
+		const pad = {
+			l: 38,
+			r: 16,
+			t: 22,
+			b: 32
+		};
+		const pw = W - pad.l - pad.r;
+		const phH = H - pad.t - pad.b;
+		const maxScaleEv = Math.max(2, Math.ceil(physics.keMaxEv + .8));
+		const bins = hudStats.bins;
+		const barW = pw / bins.length;
+		const xMaxLine = pad.l + physics.keMaxEv / maxScaleEv * pw;
+		let theoryPathD = "";
+		let expectedPeakCount = 0;
+		if (physics.aboveThreshold && physics.keMaxEv > .05) {
+			const integN = 200;
+			const dE = maxScaleEv / integN;
+			let area = 0;
+			let rawMax = 0;
+			for (let s = 0; s < integN; s++) {
+				const val = evaluateKeSpectrumIntensity((s + .5) * dE, physics.keMaxEv);
+				area += val * dE;
+				if (val > rawMax) rawMax = val;
+			}
+			const totalObserved = hudStats.escapedTotal;
+			const binWidthEv = maxScaleEv / bins.length;
+			expectedPeakCount = area > 0 ? totalObserved > 0 ? totalObserved * binWidthEv * (rawMax / area) : 3.35 : 0;
+			const maxCountRef = Math.max(4, ...bins, expectedPeakCount * 1.06);
+			const sampleE = [];
+			for (let s = 0; s <= 90; s++) sampleE.push(s / 90 * maxScaleEv);
+			for (let f = -.14; f <= .14; f += .02) {
+				const eEdge = physics.keMaxEv * (1 + f);
+				if (eEdge > 0 && eEdge < maxScaleEv) sampleE.push(eEdge);
+			}
+			sampleE.sort((a, b) => a - b);
+			const pts = [];
+			for (let s = 0; s < sampleE.length; s++) {
+				const eVal = sampleE[s];
+				const intensity = evaluateKeSpectrumIntensity(eVal, physics.keMaxEv);
+				const yCount = area > 0 ? totalObserved > 0 ? totalObserved * binWidthEv * (intensity / area) : rawMax > 0 ? intensity / rawMax * 3.35 : 0 : 0;
+				const px = pad.l + eVal / maxScaleEv * pw;
+				const py = pad.t + phH - yCount / maxCountRef * (phH - 6);
+				pts.push(`${s === 0 ? "M" : "L"}${px.toFixed(1)},${py.toFixed(1)}`);
+			}
+			theoryPathD = pts.join(" ");
+		}
+		const maxCount = Math.max(4, ...bins, expectedPeakCount * 1.06);
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: `0 0 ${W} ${H}`,
+			className: "w-full h-full select-none",
+			preserveAspectRatio: "none",
+			children: [
+				[
+					.25,
+					.5,
+					.75,
+					1
+				].map((f) => {
+					const gy = pad.t + phH * (1 - f);
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+						x1: pad.l,
+						y1: gy,
+						x2: pad.l + pw,
+						y2: gy,
+						stroke: theme.vars.gridLine,
+						strokeWidth: "1"
+					}, f);
+				}),
+				bins.map((cnt, idx) => {
+					if ((idx + .5) / bins.length * maxScaleEv > physics.keMaxEv + .35 && cnt === 0) return null;
+					const hBar = cnt / maxCount * (phH - 6);
+					if (hBar <= 0) return null;
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+						x: pad.l + idx * barW + 1,
+						y: pad.t + phH - hBar,
+						width: Math.max(2, barW - 2),
+						height: hBar,
+						rx: "1.2",
+						fill: theme.isMonochrome ? "#222222" : theme.vars.accent,
+						fillOpacity: .78
+					}, idx);
+				}),
+				theoryPathD && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: theoryPathD,
+					fill: "none",
+					stroke: theme.isMonochrome ? "#000000" : theme.vars.textPrimary,
+					strokeWidth: "2.1",
+					strokeDasharray: "5 3.5",
+					strokeLinejoin: "round"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+					transform: `translate(${pad.l + pw - 96}, ${pad.t + 10})`,
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+						x1: 0,
+						y1: 0,
+						x2: 18,
+						y2: 0,
+						stroke: theme.isMonochrome ? "#000000" : theme.vars.textPrimary,
+						strokeWidth: "2",
+						strokeDasharray: "4 2.5"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+						x: 22,
+						y: 3.5,
+						fontSize: "9.5",
+						fontWeight: "600",
+						fill: theme.vars.textSecondary,
+						children: "Model Shape"
+					})]
+				})] }),
+				physics.aboveThreshold && xMaxLine <= pad.l + pw && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+					x1: xMaxLine,
+					y1: pad.t,
+					x2: xMaxLine,
+					y2: pad.t + phH,
+					stroke: theme.isMonochrome ? "#000000" : theme.vars.warningColor,
+					strokeWidth: "1.8",
+					strokeDasharray: "4 3"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: Math.min(pad.l + pw - 52, Math.max(pad.l + 48, xMaxLine)),
+					y: pad.t - 5,
+					textAnchor: "middle",
+					fontSize: "11",
+					fontWeight: "700",
+					fontFamily: "monospace",
+					fill: theme.isMonochrome ? "#000000" : theme.vars.warningColor,
+					children: [
+						"KEmax = ",
+						physics.keMaxEv.toFixed(2),
+						" eV"
+					]
+				})] }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+					x1: pad.l,
+					y1: pad.t,
+					x2: pad.l,
+					y2: pad.t + phH,
+					stroke: theme.vars.axisColor,
+					strokeWidth: "1.5"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+					x1: pad.l,
+					y1: pad.t + phH,
+					x2: pad.l + pw,
+					y2: pad.t + phH,
+					stroke: theme.vars.axisColor,
+					strokeWidth: "1.5"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: pad.l - 5,
+					y: pad.t + 8,
+					textAnchor: "end",
+					fontSize: "10",
+					fontFamily: "monospace",
+					fill: theme.vars.textMuted,
+					children: Math.round(maxCount)
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: pad.l - 5,
+					y: pad.t + phH,
+					textAnchor: "end",
+					fontSize: "10",
+					fontFamily: "monospace",
+					fill: theme.vars.textMuted,
+					children: "0"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: pad.l,
+					y: pad.t + phH + 14,
+					textAnchor: "start",
+					fontSize: "10.5",
+					fontFamily: "monospace",
+					fill: theme.vars.textMuted,
+					children: "0 eV"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: pad.l + pw / 2,
+					y: 216,
+					textAnchor: "middle",
+					fontSize: "11",
+					fontWeight: "600",
+					fill: theme.vars.textSecondary,
+					children: "Ejected Electron Kinetic Energy (eV)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: pad.l + pw,
+					y: pad.t + phH + 14,
+					textAnchor: "end",
+					fontSize: "10.5",
+					fontFamily: "monospace",
+					fill: theme.vars.textMuted,
+					children: [maxScaleEv.toFixed(1), " eV"]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: 12,
+					y: pad.t + phH / 2,
+					textAnchor: "middle",
+					fontSize: "10.5",
+					fontWeight: "600",
+					transform: `rotate(-90 12 ${pad.t + phH / 2})`,
+					fill: theme.vars.textSecondary,
+					children: "Count"
+				})
+			]
+		});
+	};
+	const renderHudBody = (fitScale = 1) => {
+		const bodyScale = Math.max(hudScale, fitScale);
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "flex-1 min-h-0 overflow-y-auto px-3.5 py-2.5 flex flex-col justify-between gap-2",
+			style: { fontSize: `${Math.round(12 * bodyScale)}px` },
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "space-y-1.5",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center justify-between gap-2 font-semibold",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Photoelectric Escape Model" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "font-mono-tabular shrink-0",
+							style: { color: theme.vars.accent },
+							children: [
+								"Observed: ",
+								hudStats.escapePct.toFixed(1),
+								"%"
+							]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "leading-relaxed",
+						style: {
+							color: theme.vars.textSecondary,
+							fontSize: "0.9em"
+						},
+						children: [
+							"Surface electrons eject with",
+							" ",
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "font-mono-tabular font-semibold",
+								children: [
+									"KEmax = ",
+									physics.keMaxEv.toFixed(2),
+									" eV"
+								]
+							}),
+							". Deeper electrons lose energy colliding with ions (+); higher frequency",
+							" ",
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "font-mono-tabular",
+								children: "hf"
+							}),
+							" lets a higher percentage survive collisions and overcome",
+							" ",
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "font-mono-tabular",
+								children: [
+									"W = ",
+									physics.workFunctionEv.toFixed(2),
+									" eV"
+								]
+							}),
+							"."
+						]
+					})]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "pt-1.5 border-t space-y-1",
+					style: { borderColor: theme.vars.borderHairline },
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center justify-between gap-2",
+						style: { fontSize: "0.92em" },
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "font-semibold",
+							style: { color: theme.vars.textPrimary },
+							children: [
+								"Electrons Escaping Metal Surface (f = ",
+								physics.frequencyTHz.toFixed(2),
+								" ×10¹⁴ Hz)"
+							]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "font-mono-tabular font-bold shrink-0",
+							style: { color: physics.aboveThreshold ? theme.isMonochrome ? "#000000" : theme.vars.successColor : theme.vars.textMuted },
+							children: [theoreticalEscapePct.toFixed(1), "%"]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						role: "progressbar",
+						"aria-label": "Percentage of electrons escaping metal surface",
+						"aria-valuemin": 0,
+						"aria-valuemax": 100,
+						"aria-valuenow": Number(theoreticalEscapePct.toFixed(1)),
+						className: "relative w-full rounded border overflow-hidden shadow-inner",
+						style: {
+							height: `${Math.round(20 * Math.min(1.6, bodyScale))}px`,
+							backgroundColor: theme.vars.bgSurface,
+							borderColor: theme.vars.axisColor
+						},
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "h-full transition-all duration-150 ease-out",
+								style: {
+									width: `${theoreticalEscapePct}%`,
+									backgroundColor: theme.isMonochrome ? "#111111" : theme.vars.successColor
+								}
+							}),
+							[
+								25,
+								50,
+								75
+							].map((tick) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "absolute top-0 bottom-0 w-px pointer-events-none opacity-30",
+								style: {
+									left: `${tick}%`,
+									backgroundColor: theme.vars.axisColor
+								}
+							}, tick)),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "absolute inset-0 flex items-center justify-center font-mono-tabular font-bold pointer-events-none",
+								style: {
+									fontSize: "0.88em",
+									color: theoreticalEscapePct > 54 ? theme.vars.accentContrast : theme.vars.textPrimary
+								},
+								children: physics.aboveThreshold ? `${theoreticalEscapePct.toFixed(1)}% Escape` : "0.0% (hf < W)"
+							})
+						]
+					})]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1 border-t font-mono-tabular",
+					style: {
+						color: theme.vars.textMuted,
+						borderColor: theme.vars.borderHairline,
+						fontSize: "0.86em"
+					},
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Photons: ", hudStats.photonsHit] }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Surface KEmax: ", hudStats.escapedSurfaceMax] }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Scattered: ", hudStats.escapedScattered] }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Recaptured: ", hudStats.recaptured] })
+					]
+				})
+			]
+		});
+	};
+	const dockedHudFit = Math.max(1, Math.min(hudBoxSize.width / 430, hudBoxSize.height / 245));
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "relative w-full h-full overflow-hidden select-none",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("canvas", {
+				ref: canvasRef,
+				className: "w-full h-full cursor-grab active:cursor-grabbing block"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "absolute top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-auto",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: onFireSinglePhoton,
+					title: "Fire an individual photon onto the metal surface",
+					className: "flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-semibold cursor-pointer shadow-md whitespace-nowrap transition-all active:scale-[0.98]",
+					style: {
+						backgroundColor: params.photonRate === 0 ? theme.vars.accent : theme.vars.bgPanel,
+						borderColor: params.photonRate === 0 ? theme.vars.accent : theme.vars.borderHairline,
+						color: params.photonRate === 0 ? theme.vars.accentContrast : theme.vars.textPrimary
+					},
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "w-3.5 h-3.5 shrink-0" }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Fire Individual Photon" }),
+						params.photonRate === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "px-1.5 py-0.5 rounded text-[10px] font-mono-tabular",
+							style: {
+								backgroundColor: "rgba(255,255,255,0.2)",
+								color: theme.vars.accentContrast
+							},
+							children: "N = 0"
+						})
+					]
+				})
+			}),
+			!hudPoppedOut && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "absolute top-3 left-3 flex flex-col rounded border shadow-lg overflow-hidden",
+				style: {
+					width: hudBoxSize.width,
+					height: hudBoxSize.height,
+					backgroundColor: theme.vars.bgPanel,
+					borderColor: theme.vars.borderHairline,
+					color: theme.vars.textPrimary
+				},
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center justify-between gap-2 px-2.5 py-1 border-b shrink-0",
+						style: {
+							backgroundColor: theme.vars.bgSurface,
+							borderColor: theme.vars.borderHairline
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[11px] font-semibold truncate",
+							children: "Atomic Lattice Scattering & Escape Depth"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setHudPoppedOut(true),
+							title: "Pop out scattering & escape depth window",
+							className: "flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium cursor-pointer shrink-0",
+							style: {
+								backgroundColor: theme.vars.bgPanel,
+								borderColor: theme.vars.borderHairline,
+								color: theme.vars.textPrimary
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Maximize2, { className: "w-3 h-3" }), "Pop-out"]
+						})]
+					}),
+					renderHudBody(dockedHudFit),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						onMouseDown: startHudBoxResize,
+						title: "Drag corner handle to resize window",
+						className: "absolute bottom-0 right-0 w-4 h-4 cursor-nwse-resize flex items-end justify-end p-0.5",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+							width: "10",
+							height: "10",
+							viewBox: "0 0 10 10",
+							fill: "none",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: "M9 1L1 9M9 5L5 9",
+								stroke: theme.vars.textMuted,
+								strokeWidth: "1.4",
+								strokeLinecap: "round"
+							})
+						})
+					})
+				]
+			}),
+			hudPoppedOut && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FloatingWindow, {
+				title: "Atomic Lattice Scattering & Escape Depth",
+				theme,
+				initialX: 60,
+				initialY: 100,
+				initialWidth: 540,
+				initialHeight: 320,
+				minWidth: 310,
+				minHeight: 210,
+				onRedock: () => setHudPoppedOut(false),
+				onClose: () => setHudPoppedOut(false),
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "w-full h-full flex flex-col",
+					children: renderHudBody(1.18)
+				})
+			}),
+			!kePoppedOut && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "absolute top-3 right-3 flex flex-col rounded border shadow-lg overflow-hidden",
+				style: {
+					width: keBoxSize.width,
+					height: keBoxSize.height,
+					backgroundColor: theme.vars.bgPanel,
+					borderColor: theme.vars.borderHairline,
+					color: theme.vars.textPrimary
+				},
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center justify-between gap-2 px-2.5 py-1 border-b shrink-0",
+						style: {
+							backgroundColor: theme.vars.bgSurface,
+							borderColor: theme.vars.borderHairline
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[11px] font-semibold truncate",
+							children: "Ejected Electron KE Distribution"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setKePoppedOut(true),
+							title: "Pop out KE distribution into larger draggable window",
+							className: "flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium cursor-pointer shrink-0",
+							style: {
+								backgroundColor: theme.vars.bgPanel,
+								borderColor: theme.vars.borderHairline,
+								color: theme.vars.textPrimary
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Maximize2, { className: "w-3 h-3" }), "Pop-out"]
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex-1 min-h-0 p-1.5",
+						children: renderKeDistributionSvg()
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						onMouseDown: startKeBoxResize,
+						title: "Drag corner handle to resize KE distribution graph",
+						className: "absolute bottom-0 left-0 w-4 h-4 cursor-nesw-resize flex items-end justify-start p-0.5",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+							width: "10",
+							height: "10",
+							viewBox: "0 0 10 10",
+							fill: "none",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: "M1 1L9 9M1 5L5 9",
+								stroke: theme.vars.textMuted,
+								strokeWidth: "1.4",
+								strokeLinecap: "round"
+							})
+						})
+					})
+				]
+			}),
+			kePoppedOut && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FloatingWindow, {
+				title: "Ejected Electron KE Distribution",
+				theme,
+				initialX: 340,
+				initialY: 110,
+				initialWidth: 560,
+				initialHeight: 360,
+				minWidth: 300,
+				minHeight: 220,
+				onRedock: () => setKePoppedOut(false),
+				onClose: () => setKePoppedOut(false),
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "w-full h-full flex flex-col p-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center justify-between text-xs mb-2 shrink-0",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "font-mono-tabular font-semibold",
+							style: { color: theme.vars.accent },
+							children: physics.aboveThreshold ? `KEmax = ${physics.keMaxEv.toFixed(2)} eV · Surface: ${hudStats.escapedSurfaceMax} · Scattered: ${hudStats.escapedScattered}` : "Below threshold (0 eV)"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setKePoppedOut(false),
+							className: "flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium cursor-pointer",
+							style: {
+								backgroundColor: theme.vars.bgSurface,
+								borderColor: theme.vars.borderHairline,
+								color: theme.vars.textPrimary
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minimize2, { className: "w-3 h-3" }), "Dock"]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex-1 min-h-0",
+						children: renderKeDistributionSvg()
+					})]
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "pointer-events-auto px-2.5 py-1 rounded border text-[11px]",
+					style: {
+						backgroundColor: theme.vars.bgPanel,
+						borderColor: theme.vars.borderHairline,
+						color: theme.vars.textSecondary
+					},
+					children: "Left-drag: Pan · Scroll: Zoom · Green: Surface KEmax · Blue: Scattered Escape · Amber: Recaptured"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "pointer-events-auto flex flex-wrap items-center gap-1.5",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-0.5 p-0.5 rounded border",
+							style: {
+								backgroundColor: theme.vars.bgPanel,
+								borderColor: theme.vars.borderHairline
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => onChangeParams({ paused: !params.paused }),
+								title: params.paused ? "Resume" : "Pause",
+								className: "p-1 rounded cursor-pointer",
+								style: { color: theme.vars.textPrimary },
+								children: params.paused ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pause, { className: "w-3.5 h-3.5" })
+							}), SPEED_PRESETS$1.map((sp) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => onChangeParams({
+									simSpeed: sp.value,
+									paused: false
+								}),
+								className: "px-1.5 py-0.5 rounded text-[11px] font-mono-tabular font-medium cursor-pointer whitespace-nowrap",
+								style: {
+									backgroundColor: params.simSpeed === sp.value ? theme.vars.accent : "transparent",
+									color: params.simSpeed === sp.value ? theme.vars.accentContrast : theme.vars.textSecondary
+								},
+								children: sp.label
+							}, sp.value))]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-1.5 px-2 py-1 rounded border text-[11px]",
+							style: {
+								backgroundColor: theme.vars.bgPanel,
+								borderColor: theme.vars.borderHairline,
+								color: theme.vars.textPrimary
+							},
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ZoomIn, {
+									className: "w-3.5 h-3.5 shrink-0",
+									style: { color: theme.vars.textMuted }
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "whitespace-nowrap",
+									style: { color: theme.vars.textSecondary },
+									children: "Text"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									"aria-label": "Main display annotation magnification",
+									type: "range",
+									min: 1,
+									max: 3,
+									step: .1,
+									value: params.displayAnnotScale,
+									onChange: (e) => onChangeParams({ displayAnnotScale: Number(e.target.value) }),
+									className: "w-16 lab-slider"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "font-mono-tabular font-semibold w-7 text-right",
+									children: [params.displayAnnotScale.toFixed(1), "×"]
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: resetHistogram,
+							className: "flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-medium cursor-pointer whitespace-nowrap",
+							style: {
+								backgroundColor: theme.vars.bgPanel,
+								borderColor: theme.vars.borderHairline,
+								color: theme.vars.textPrimary
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "w-3.5 h-3.5" }), "Clear Histogram"]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => {
+								viewRef.current.zoom = 1;
+								viewRef.current.panX = 0;
+								viewRef.current.panY = 0;
+							},
+							className: "flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-medium cursor-pointer whitespace-nowrap",
+							style: {
+								backgroundColor: theme.vars.bgPanel,
+								borderColor: theme.vars.borderHairline,
+								color: theme.vars.textPrimary
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCcw, { className: "w-3.5 h-3.5" }), "Reset View"]
+						})
+					]
+				})]
+			})
+		]
+	});
+};
 // src/components/ControlPanel.tsx
 var SPEED_OPTIONS = [
 	{
